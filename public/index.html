@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090812">
+  <title>CODEX ACADEMY — Codings Ai Schools</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">C</span><span>CODEX<span class="muted-brand">ACADEMY</span></span></a>
+    <div class="top-actions">
+      <button class="monitor-toggle" id="monitorToggle" type="button" aria-pressed="false"><span class="monitor-icon">▣</span><span>MODE MONITOR</span><i class="monitor-state">OFF</i></button>
+      <span id="syncStatus" class="sync-status">● Offline progress</span>
+      <button class="btn btn-ghost" id="authOpen">Sign in</button>
+      <div id="userPill" class="user-pill hidden"><span id="userInitial">U</span><span id="userEmail">User</span><button id="logoutBtn" title="Keluar">↗</button></div>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="side-label">MENU UTAMA</div>
+      <button class="nav-item active" data-view="dashboard"><span>▦</span> Dashboard</button>
+      <button class="nav-item" data-view="learn"><span>⌘</span> Belajar Coding</button>
+      <button class="nav-item" data-view="playground"><span>⌨</span> Code Playground</button>
+      <button class="nav-item" data-view="teacher"><span>✦</span> AI Teacher</button>
+      <button class="nav-item" data-view="exam"><span>◈</span> Ujian AI</button>
+      <button class="nav-item" data-view="leaderboard"><span>♜</span> Leaderboard</button>
+      <button class="nav-item" data-view="certificate"><span>✧</span> Sertifikat</button>
+      <button class="nav-item ai-agent-nav" data-view="agent"><span>⌁</span> AI Agent</button>
+      <div class="sidebar-bottom">
+        <div class="mini-card"><div class="mini-icon">✦</div><b>Dev Lixx</b><p>Jangan lupa support Codex</p></div>
+        <div class="side-foot">CODEX ACADEMY <span>V3.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="view active" id="view-dashboard">
+        <div class="dash-welcome">
+          <div class="welcome-copy">
+            <div class="eyebrow">CODEX ACADEMY AI PERSONAL CODES</div>
+            <div class="welcome-title-row">
+  <h1>Welcome to <span>CODEX ACADEMY</span></h1>
+  <a class="donate-codex-link" href="https://codex-donate.netlify.app" target="_blank" rel="noopener noreferrer">Donate Codex</a>
+</div>
+            <p>Learn coding with your personal AI mentor — completely private and browser based.</p>
+            <div class="welcome-actions"><button class="welcome-chip" data-go="learn">✦ Explore Courses</button><button class="welcome-chip" data-go="playground">⌘ Start Projects</button></div>
+          </div>
+          <div class="welcome-art"><div class="art-window"><span>● ● ●</span><b>&lt;/&gt;</b><small>BUILD YOUR FUTURE</small></div><i class="art-glow"></i></div>
+        </div>
+
+        <div class="dash-feature-grid">
+          <button class="dash-feature" data-go="playground"><span class="feature-icon">⌘</span><b>Code Playground</b><small>Write and test code with an interactive live preview.</small></button>
+          <button class="dash-feature" data-go="teacher"><span class="feature-icon">✦</span><b>AI Mentor</b><small>Get personalized help from your AI programming tutor.</small></button>
+          <button class="dash-feature" data-go="exam"><span class="feature-icon">◈</span><b>Practice Challenges</b><small>Solve coding challenges tailored to your skill level.</small></button>
+          <button class="dash-feature" data-go="learn"><span class="feature-icon">▣</span><b>Learning Path</b><small>Follow your personalized programming curriculum.</small></button>
+        </div>
+
+        <div class="dash-info-grid">
+          <article class="dash-info-card activity-card">
+            <div class="dash-card-title"><span class="tiny-icon green">◷</span><b>Today's Activity</b></div>
+            <div class="activity-line"><span>✧ Code Lessons</span><strong id="todayLessons">0</strong></div>
+            <div class="activity-line"><span>◈ Challenges</span><strong id="todayChallenges">0</strong></div>
+            <div class="activity-line"><span>◷ Active Time</span><strong id="activeTime">0m</strong></div>
+          </article>
+          <article class="dash-info-card learning-card">
+            <div class="dash-card-title"><span class="tiny-icon violet">▥</span><b>Learning Stats</b></div>
+            <div class="activity-line"><span>Total XP Earned</span><strong id="dashXp">0</strong></div>
+            <div class="activity-line"><span>Code Lessons Written</span><strong id="dashLessonCount">0</strong></div>
+            <div class="activity-line"><span>Experience Level</span><strong class="level-pill" id="dashLevel">Level 1</strong></div>
+          </article>
+          <article class="dash-info-card quick-actions-card">
+            <div class="dash-card-title"><span class="tiny-icon pink">✦</span><b>Quick Actions</b></div>
+            <button class="quick-action-primary" data-go="exam">◈ Take Skill Assessment</button>
+            <button class="quick-action-secondary" data-go="playground">⌘ Practice Challenges</button>
+          </article>
+        </div>
+
+        <div class="recent-projects">
+          <div class="recent-head"><div class="dash-card-title"><span class="tiny-icon violet">▣</span><b>Recent Projects</b></div><button class="text-btn" data-go="playground">View Projects →</button></div>
+          <div class="project-empty-wrap"><div class="project-empty"><span>&lt;/&gt;</span><b>No projects yet</b><small>Open Code Playground to create your first project.</small></div><button class="btn btn-primary create-app-launch" id="openCreateApp">＋ Create Your App</button></div>
+        </div>
+
+        <div class="legacy-stats" aria-hidden="true">
+          <span id="xpValue">0</span><span id="lessonValue">0</span><span id="levelValue">1</span><span id="bestValue">—</span>
+          <span id="progressPercent">0%</span><span id="progressText">0 lessons</span><span id="progressBar"></span>
+        </div>
+      </section>
+
+      <section class="view" id="view-learn">
+        <div class="page-heading"><div class="eyebrow">LEARNING PATH</div><h1>Kurikulum coding</h1><p class="subtext">Pilih materi, pelajari konsepnya, lalu tandai selesai untuk mendapatkan XP.</p></div>
+        <div class="track-tabs"><button class="track-tab active" data-track="HTML">HTML</button><button class="track-tab" data-track="CSS">CSS</button><button class="track-tab" data-track="JavaScript">JavaScript</button></div>
+        <div id="lessonList" class="lesson-list"></div>
+        <div id="lessonDetail" class="panel lesson-detail hidden"></div>
+      </section>
+
+      <section class="view" id="view-playground">
+        <div class="page-heading"><div class="eyebrow">PRACTICE LAB</div><h1>Universal Code Playground</h1><p class="subtext">Pilih bahasa pemrograman, tulis kode, lalu jalankan jika runtime browser tersedia.</p></div>
+        <div class="language-picker-wrap"><label for="languageSelect">PILIH BAHASA PEMROGRAMAN</label><select id="languageSelect" class="language-select">
+          <optgroup label="WEB DEVELOPMENT"><option value="html">HTML</option><option value="css">CSS</option><option value="javascript" selected>JavaScript</option><option value="typescript">TypeScript</option><option value="jsx">React JSX</option><option value="json">JSON</option><option value="xml">XML</option><option value="markdown">Markdown</option></optgroup>
+          <optgroup label="GENERAL PROGRAMMING"><option value="python">Python</option><option value="java">Java</option><option value="c">C</option><option value="cpp">C++</option><option value="csharp">C#</option><option value="go">Go</option><option value="rust">Rust</option><option value="php">PHP</option><option value="ruby">Ruby</option><option value="kotlin">Kotlin</option><option value="swift">Swift</option><option value="dart">Dart</option><option value="r">R</option><option value="lua">Lua</option></optgroup>
+          <optgroup label="DATA & SCRIPTING"><option value="sql">SQL</option><option value="bash">Bash / Shell</option><option value="yaml">YAML</option><option value="toml">TOML</option></optgroup>
+        </select><small id="languageHint">JavaScript berjalan langsung di browser.</small></div>
+        <div class="playground-toolbar"><div class="editor-tabs"><span class="editor-tag html-tag">● HTML</span><span class="editor-tag css-tag">● CSS</span><span class="editor-tag js-tag">● JS</span></div><div class="toolbar-actions"><button class="btn btn-ghost" id="resetCode">Reset</button><button class="btn btn-primary" id="runCode">▶ Jalankan</button></div></div>
+        <div class="editor-grid">
+          <div class="editors">
+            <label class="code-box"><span>index.html</span><textarea id="htmlCode" spellcheck="false"><main class="card">
+  <h1>Halo, Coders! 👋</h1>
+  <p>Ini website pertamaku.</p>
+  <button id="helloBtn">Klik aku</button>
+</main></textarea></label>
+            <label class="code-box"><span>style.css</span><textarea id="cssCode" spellcheck="false">body {
+  font-family: Arial, sans-serif;
+  background: #f1efff;
+  display: grid;
+  place-items: center;
+  min-height: 90vh;
+}
+.card {
+  background: white;
+  padding: 32px;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 12px 40px #25145a22;
+}
+button { padding: 10px 18px; cursor: pointer; }</textarea></label>
+            <label class="code-box"><span>script.js</span><textarea id="jsCode" spellcheck="false">const nama = "Codex Academy";
+console.log(`Halo dari ${nama}!`);</textarea></label>
+          </div>
+          <div class="preview-panel"><div class="preview-head"><span id="outputTitle">LIVE PREVIEW / OUTPUT</span><span class="run-state" id="runState">● READY</span></div><iframe id="previewFrame" title="Code preview" sandbox="allow-scripts"></iframe><pre id="codeOutput" class="code-output hidden" aria-live="polite"></pre></div>
+        </div>
+        <div class="panel checker-panel"><div><div class="eyebrow">AI CODE REVIEW</div><h3>Periksa kode dengan AI</h3><p class="muted">AI akan mengecek struktur, error, dan memberi saran perbaikan.</p></div><button class="btn btn-primary" id="reviewCode">✦ Periksa kode</button></div>
+        <div id="reviewResult" class="panel result-panel hidden"></div>
+      </section>
+
+      <section class="view" id="view-teacher">
+        <div class="page-heading"><div class="eyebrow">YOUR PERSONAL AI</div><h1>AI Teacher <span class="sparkle">✦</span></h1><p class="subtext">Tanyakan konsep coding, minta contoh, atau diskusikan error yang kamu temui.</p></div>
+        <div class="panel chat-panel"><div class="chat-header"><div class="ai-avatar">✦</div><div><b>Codex AI Teacher</b><small><span class="live-dot">●</span> Siap membantu belajar</small></div><button class="text-btn" id="clearChat">Hapus chat</button></div><div id="chatMessages" class="chat-messages"><div class="chat-bubble ai-bubble">Halo! Aku Codex AI Teacher. Mau belajar HTML, CSS, JavaScript, atau membahas error kode? ✨</div></div><form id="chatForm" class="chat-form"><input id="chatInput" placeholder="Tulis pertanyaan coding kamu..." autocomplete="off" required><button class="btn btn-primary" type="submit">Kirim ↑</button></form></div>
+      </section>
+
+      <section class="view" id="view-exam">
+        <div class="page-heading"><div class="eyebrow">AI ASSESSMENT</div><h1>Ujian coding</h1><p class="subtext">Buat ujian baru dengan soal yang dihasilkan AI sesuai level pilihanmu.</p></div>
+        <div class="panel exam-setup"><div><h3>Generate ujian AI</h3><p class="muted">Soal pilihan ganda dibuat berbeda setiap kali meminta ujian.</p></div><div class="exam-controls"><select id="examTopic"><option>Campuran HTML, CSS, JavaScript</option><option>HTML</option><option>CSS</option><option>JavaScript</option></select><select id="examLevel"><option>Pemula</option><option>Menengah</option><option>Lanjutan</option></select><button class="btn btn-primary" id="generateExam">✦ Buat ujian</button></div></div>
+        <div id="examArea" class="panel exam-area"><div class="empty-state"><div>◈</div><h3>Belum ada ujian</h3><p>Atur topik dan level, lalu tekan Buat ujian.</p></div></div>
+      </section>
+
+      <section class="view" id="view-leaderboard">
+        <div class="page-heading"><div class="eyebrow">COMMUNITY</div><h1>Leaderboard</h1><p class="subtext">Peringkat XP dari pengguna CODEX ACADEMY.</p></div>
+        <div class="panel leaderboard-panel"><div class="panel-top"><h3>Top coders</h3><span class="pill">GLOBAL</span></div><div id="leaderboardList"><div class="empty-state"><div>♜</div><h3>Leaderboard belum tersedia</h3><p>Login dan kumpulkan XP. Data peringkat akan muncul setelah pengguna mulai mengumpulkan progres.</p></div></div></div>
+      </section>
+
+      <section class="view" id="view-certificate">
+        <div class="page-heading"><div class="eyebrow">YOUR LEARNING MILESTONE</div><h1>Sertifikat <span class="sparkle">✧</span></h1><p class="subtext">Buat sertifikat pencapaian belajar dengan tanda tangan tulisan tangan langsung di layar.</p></div>
+        <div class="panel cert-overview"><div><div class="eyebrow">CERTIFICATE ELIGIBILITY</div><h3>Perjalanan belajarmu</h3><p class="muted">Sertifikat akan merangkum progres yang tercatat di akun/perangkat ini secara jujur.</p></div><div class="cert-metrics"><div><b id="certXp">0</b><small>XP</small></div><div><b id="certLessons">0</b><small>Materi selesai</small></div><div><b id="certBest">—</b><small>Nilai terbaik</small></div><div><b id="certLevel">1</b><small>Level</small></div></div><button class="btn btn-primary" id="startCertificate">✧ Buat Sertifikat PNG</button></div>
+        <div class="panel cert-note"><b>Keaslian dan tanda tangan</b><p class="muted">Tanda tangan dibuat dengan goresan jari/stylus dan disematkan ke PNG. Ini adalah tanda tangan dekoratif/persetujuan peserta, bukan verifikasi identitas atau tanda tangan digital tersertifikasi.</p></div>
+      </section>
+      <section class="view" id="view-agent">
+        <div class="page-heading"><div class="eyebrow">CODEX AUTONOMOUS WEB WORKSPACE</div><h1>AI Agent <span class="sparkle">⌁</span></h1><p class="subtext">Bangun dan kelola project website dengan AI. Mode ini khusus WEB, bukan APK.</p></div>
+        <div class="agent-layout">
+          <div class="panel agent-compose">
+            <div class="agent-status"><span class="live-dot">●</span> OPENROUTER CONNECTED VIA SERVER <span class="agent-model">MODEL: SERVER CONFIG</span></div>
+            <label for="agentPrompt">INSTRUKSI PROJECT</label>
+            <textarea id="agentPrompt" rows="8" maxlength="18000" placeholder="Contoh: Buat website toko digital modern dengan halaman produk, keranjang, checkout demo, responsive, dan tema cyberpunk..."></textarea>
+            <div class="agent-actions"><button class="btn btn-primary" id="runAgent">✦ Jalankan AI Agent</button><button class="btn btn-ghost" id="clearAgent">Bersihkan</button></div>
+            <div class="agent-hint">Instruksi panjang didukung hingga 18.000 karakter. Jangan masukkan password, API key, atau data rahasia.</div>
+          </div>
+          <div class="panel agent-output-panel"><div class="panel-top"><h3>AGENT OUTPUT</h3><span class="pill" id="agentState">STANDBY</span></div><div id="agentOutput" class="agent-output"><div class="empty-state"><div>⌁</div><h3>Siap membangun website</h3><p>Tulis kebutuhan project di panel sebelah, lalu jalankan AI Agent.</p></div></div>
+            <div class="agent-export"><button class="btn btn-ghost" id="exportAgentZip" disabled>↓ Export ZIP</button><button class="btn btn-ghost" id="publishAgent" disabled>↗ Publish</button></div>
+          </div>
+        </div>
+        <div class="panel agent-publish-panel hidden" id="agentPublishPanel"><div class="panel-top"><h3>DEPLOY CONTROL</h3><button class="text-btn" id="closePublish">Tutup ×</button></div><p class="muted">Publish baru, redeploy ke project yang sudah ada, atau rename site/project. Token hanya dipakai untuk permintaan ini.</p><div class="publish-fields"><label>Platform<select id="publishPlatform"><option value="netlify">Netlify</option><option value="vercel">Vercel</option></select></label><label>Perintah<select id="publishOperation"><option value="publish">Publish baru</option><option value="redeploy">Redeploy project</option><option value="rename">Rename project/site</option></select></label><label>Access token<input id="publishToken" type="password" autocomplete="off" placeholder="Tempel token platform"></label><label>Nama project / nama baru<input id="publishName" maxlength="50" placeholder="codex-web-project"></label><label id="publishTargetWrap">Site ID / Project ID<input id="publishTargetId" autocomplete="off" placeholder="ID project yang sudah ada"></label></div><div class="agent-hint" id="publishHelp">Publish baru akan membuat project/site baru.</div><button class="btn btn-primary" id="confirmPublish">Publish website</button><div id="publishResult" class="agent-hint"></div></div>
+      </section>
+      <div class="repair-dock"><div class="repair-copy"><b>ADA MASALAH DI CODEX?</b><small>Jalankan pemeriksaan dan minta AI menganalisis kendala.</small></div><button class="repair-button" id="repairButton"><span>✧</span> Perbaiki Masalah</button></div>
+      <div class="repair-overlay hidden" id="repairOverlay"><div class="repair-card"><button class="repair-close" id="closeRepair">×</button><div class="water-vessel"><div class="water-fill" id="repairWater"><div class="water-wave wave-a"></div><div class="water-wave wave-b"></div></div><div class="water-percent" id="repairPercent">0%</div></div><h3 id="repairTitle">CODEX SYSTEM REPAIR</h3><p id="repairMessage">Menyiapkan pemeriksaan...</p><div class="repair-track"><span id="repairTrackFill"></span></div><div id="repairResult" class="repair-result"></div></div></div>
+      <footer class="footer">© 2026 CODEX ACADEMY <span>LEARN • BUILD • LEVEL UP</span></footer>
+    </main>
+  </div>
+
+  <div id="authModal" class="modal hidden"><div class="modal-backdrop" data-close="auth"></div><div class="modal-card"><button class="modal-close" data-close="auth">×</button><div class="eyebrow">YOUR CODING ACCOUNT</div><h2 id="authTitle">Masuk ke Codex</h2><p class="muted">Simpan progres belajar di akunmu.</p><form id="authForm"><label>Email<input id="authEmail" type="email" placeholder="nama@email.com" required></label><label>Password<input id="authPassword" type="password" minlength="6" placeholder="Minimal 6 karakter" required></label><button class="btn btn-primary full" id="authSubmit" type="submit">Masuk</button></form><button class="btn btn-google full" id="googleLogin">G Masuk dengan Google</button><p class="auth-switch"><span id="authSwitchText">Belum punya akun?</span> <button id="toggleAuthMode">Daftar</button></p><p id="authError" class="error-text"></p></div></div>
+  <div id="certificateModal" class="modal hidden cert-modal"><div class="modal-backdrop" data-close="certificate"></div><div class="modal-card cert-modal-card"><button class="modal-close" data-close="certificate">×</button><div class="eyebrow">PERSONAL HANDWRITTEN SIGNATURE</div><h2>Konfirmasi tanda tangan</h2><p class="muted">Tuliskan tanda tanganmu di area kosong. Gunakan jari atau stylus seperti menulis di buku.</p><label class="cert-name-label">Nama pada sertifikat<input id="certificateName" maxlength="60" placeholder="Nama lengkap" autocomplete="name"></label><div class="signature-head"><b>TANDA TANGAN PESERTA</b><button class="text-btn" id="clearSignature" type="button">Hapus goresan</button></div><canvas id="signaturePad" width="1200" height="300" aria-label="Area tanda tangan, gambar dengan jari atau stylus"></canvas><small class="signature-hint">Goreskan tanda tangan di dalam kotak. Tanda tangan wajib diisi sebelum PNG dibuat.</small><div class="cert-modal-actions"><button class="btn btn-ghost" data-close="certificate" type="button">Batal</button><button class="btn btn-primary" id="generateCertificatePng" type="button">Buat & Unduh PNG</button></div><p id="certError" class="error-text"></p></div></div>
+
+  <div id="createAppModal" class="modal hidden create-app-modal">
+  <div class="modal-backdrop" data-close="create-app"></div>
+  <div class="modal-card create-app-card">
+    <button class="modal-close" data-close="create-app" aria-label="Tutup">×</button>
+    <div class="eyebrow">CODER BUILD</div>
+    <h2>Create Your App</h2>
+    <p class="muted">Buat APK dari project Android atau kumpulan source code</p>
+
+    <form id="createAppForm" class="create-app-form">
+      <label>PROJECT TYPE
+        <select id="appProjectType" required>
+          <option value="android">Android Studio ZIP</option>
+          <option value="source">Universal Source Files</option>
+        </select>
+        <small>ZIP Android Studio memakai struktur Gradle asli. Source Files akan dibuatkan struktur project otomatis.</small>
+      </label>
+
+      <label id="androidZipField">Upload Zip Project Android
+        <input id="appZip" type="file" accept=".zip,application/zip">
+        <small>ZIP harus berisi project Android Gradle, termasuk gradlew dan folder app.</small>
+      </label>
+
+      <label id="sourceFilesField" class="hidden">Upload Folder Files
+        <input id="appSourceFiles" type="file" multiple webkitdirectory accept=".java,.kt,.xml,.gradle,.kts,.properties,.png,.jpg,.jpeg,.webp,.json,.txt,.html,.css,.js,.jar,.aar">
+        <small>Bisa pilih banyak file sekaligus. Sertakan source Activity dan resource yang diperlukan. File akan disusun ke project Android otomatis.</small>
+      </label>
+
+      <label>Upload Your Logo Apk
+        <input id="appLogo" type="file" accept="image/png,image/jpeg,image/webp" required>
+        <small>Gunakan PNG persegi agar hasil ikon lebih baik.</small>
+      </label>
+
+      <div class="create-app-fields">
+        <label>Name apk
+          <input id="appName" maxlength="40" placeholder="Contoh: My First App" required>
+        </label>
+        <label>Versions apk
+          <input id="appVersion" maxlength="20" placeholder="1.0.0" value="1.0.0" required>
+        </label>
+      </div>
+
+      <div class="builder-timer hidden" id="builderTimer">⏱ Waktu build: <b>0 detik</b></div>
+      <div class="builder-waiting">
+        <div id="builderStatus" aria-live="polite">Menunggu project Android...</div>
+        <p>APK sedang dibuat. Mohon tunggu sampai proses selesai.</p>
+        <small>Estimasi pengerjaan: 1–8 menit</small>
+      </div>
+      <button class="btn btn-primary full" id="createAppSubmit" type="submit">Create Your apk</button>
+    </form>
+    <div id="builderDownload" class="builder-download hidden"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
