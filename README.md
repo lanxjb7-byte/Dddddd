@@ -1,17 +1,20 @@
-# CODEX ACADEMY V2
+# CODEX ACADEMY V2 — Vercel + Cyberpunk Glitch
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
-## 1. Deploy ke Netlify
-1. Upload isi folder project ini ke repository GitHub.
-2. Hubungkan repository ke Netlify.
-3. Build command kosong; publish directory `.`.
-4. Tambahkan Environment Variables:
-   - `OPENROUTER_API_KEY` = API key OpenRouter kamu (jangan taruh di frontend).
-   - `OPENROUTER_MODEL` = model OpenRouter yang tersedia di akunmu (opsional, default `openrouter/free`).
-   - `SITE_URL` = URL website Netlify kamu (opsional).
-   - `ALLOWED_ORIGIN` = domain website kamu (opsional; misalnya `https://namasitus.netlify.app`).
-5. Deploy.
+## 1. Deploy ke Vercel
+1. Upload isi ZIP ini ke repository GitHub, lalu hubungkan repository ke Vercel.
+2. Framework Preset: Other. Root Directory: `.`. Build Command: kosong. Output Directory: `public`.
+3. Tambahkan Environment Variables pada Project Settings → Environment Variables:
+   - `OPENROUTER_API_KEY` = API key OpenRouter (server-side, jangan taruh di frontend).
+   - `OPENROUTER_MODEL` = model OpenRouter yang tersedia (opsional, default `openrouter/free`).
+   - `SITE_URL` = `https://codex-academy-lixx.vercel.app`.
+   - `ALLOWED_ORIGIN` = `https://codex-academy-lixx.vercel.app` (harus sama persis dengan domain produksi).
+   - `FIREBASE_API_KEY` = Firebase Web API Key untuk verifikasi sesi pada builder.
+   - `GITHUB_TOKEN` = token GitHub dengan izin yang diperlukan untuk dispatch workflow dan membaca releases.
+4. Pilih environment Production (tambahkan Preview bila diperlukan), simpan, lalu redeploy.
+5. Endpoint Vercel tersedia di `/api/ai` dan `/api/builder`. File Netlify lama tetap disimpan sebagai kompatibilitas sumber, tetapi frontend Vercel memakai endpoint `/api/*`.
+6. Jangan pernah menaruh token/API key di `public/`, HTML, JavaScript frontend, atau chat. Jangan kirim token rahasia ke siapa pun.
 
 ## 2. Firebase Authentication
 Di Firebase Console project `codex-academy-com`:
@@ -92,3 +95,13 @@ Pada panel **AI Agent → Publish**, pilih platform (Netlify/Vercel) dan perinta
 - Gunakan token dengan akses minimum yang diperlukan dan hapus/revoke token jika tidak lagi digunakan.
 - Redeploy mengunggah ulang file project saat ini; pastikan AI Agent sudah menghasilkan versi terbaru sebelum menekan Redeploy.
 - Rename hanya mengganti nama site/project pada platform; URL/domain dapat berubah sesuai aturan platform dan domain kustom perlu diperiksa kembali.
+
+
+## Vercel API compatibility patch
+- `api/ai.js` adapts the existing AI handler to Vercel Node Functions.
+- `api/builder.js` adapts the existing authenticated APK builder handler to Vercel Node Functions.
+- AI Teacher, AI Agent, AI Review, AI Exam, and diagnostic requests use `/api/ai`.
+- Create APK and APK download requests use `/api/builder`; the existing Cloudinary → GitHub Actions → GitHub Releases flow is retained.
+- `vercel.json` configures function duration up to 60 seconds, subject to the Vercel plan limits.
+- The frontend reports HTTP status and a short response preview when an API returns non-JSON, making future debugging clearer.
+- The global cyberpunk layer adds subtle scanlines, grid texture, neon cyan/purple accents, glitch heading animation, and responsive mobile styling. It respects reduced-motion preferences.
