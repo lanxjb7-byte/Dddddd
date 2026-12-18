@@ -6,7 +6,7 @@ exports.handler = async (event) => {
   }
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed." });
   const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return json(500, { error: "OPENROUTER_API_KEY belum diatur di Netlify Environment Variables." });
+  if (!apiKey) return json(500, { error: "OPENROUTER_API_KEY belum diatur di Vercel Environment Variables." });
 
   try {
     const body = JSON.parse(event.body || "{}");
@@ -102,7 +102,7 @@ exports.handler = async (event) => {
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.SITE_URL || "https://codex-academy.netlify.app",
+        "HTTP-Referer": process.env.SITE_URL || "https://codex-academy-lixx.vercel.app",
         "X-Title": "CODEX ACADEMY"
       },
       body: JSON.stringify({
@@ -112,7 +112,10 @@ exports.handler = async (event) => {
         max_tokens: action === "exam" ? 850 : action === "review" ? 1600 : action === "agent" ? 7000 : 2200
       })
     });
-    const data = await upstream.json();
+    const data = await upstream.json().catch(() => null);
+    if (!data) {
+      return json(502, { error: `OpenRouter mengirim respons bukan JSON (HTTP ${upstream.status}). Periksa model dan status provider.` });
+    }
     if (!upstream.ok) {
       const message = data?.error?.message || `OpenRouter error (${upstream.status})`;
       return json(upstream.status, { error: message });
