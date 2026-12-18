@@ -3,7 +3,7 @@ import { auth } from "./firebase.js";
 
 const CLOUD_NAME = "dajyrymp3";
 const UPLOAD_PRESET = "codex-builder-zip";
-const BUILDER_ENDPOINT = "/.netlify/functions/builder";
+const BUILDER_ENDPOINT = "/api/builder";
 
 async function uploadToCloudinary(file, type) {
   if (!file) throw new Error("File " + type + " belum dipilih.");
