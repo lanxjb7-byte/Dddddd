@@ -105,3 +105,11 @@ Pada panel **AI Agent → Publish**, pilih platform (Netlify/Vercel) dan perinta
 - `vercel.json` configures function duration up to 60 seconds, subject to the Vercel plan limits.
 - The frontend reports HTTP status and a short response preview when an API returns non-JSON, making future debugging clearer.
 - The global cyberpunk layer adds subtle scanlines, grid texture, neon cyan/purple accents, glitch heading animation, and responsive mobile styling. It respects reduced-motion preferences.
+
+
+## UI themes and AI Agent limits (update)
+- The interface now supports Liquid Glass, Cyberpunk Glitch, and Minimal Dark themes.
+- Open **◐ Tema** in the top bar to choose the theme, accent color, and glass transparency. Preferences are stored in the browser.
+- Sign-in, Create Your App, certificate, and deploy panels use centered dialogs with eased entrance/exit motion.
+- AI Agent generation is limited to 50 requests per account identity per browser per calendar day using local browser storage. This is a client-side limit, not tamper-proof server enforcement; a production-grade cross-device limit requires authenticated server-side quota storage.
+- AI response time is optimized for short turnaround, but a strict 2–5 second guarantee cannot be enforced by the frontend because provider/model latency and generated project size vary.
