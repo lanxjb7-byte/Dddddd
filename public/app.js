@@ -265,7 +265,7 @@ async function loadLeaderboard(){
 }
 
 function openAuth(){ $("#authModal").classList.remove("hidden");$("#authError").textContent=""; }
-function closeAuth(){ $("#authModal").classList.add("hidden"); }
+function closeAuth(){ hideCodexModal($("#authModal")); }
 $("#authOpen").addEventListener("click",openAuth);
 $$("[data-close='auth']").forEach(x=>x.addEventListener("click",closeAuth));
 $("#toggleAuthMode").addEventListener("click",()=>{authMode=authMode==="login"?"register":"login";$("#authTitle").textContent=authMode==="login"?"Masuk ke Codex":"Buat akun Codex";$("#authSubmit").textContent=authMode==="login"?"Masuk":"Daftar akun";$("#authSwitchText").textContent=authMode==="login"?"Belum punya akun?":"Sudah punya akun?";$("#toggleAuthMode").textContent=authMode==="login"?"Daftar":"Masuk";});
@@ -282,6 +282,7 @@ $("#logoutBtn").addEventListener("click",async()=>{await authApi.signOut(auth);s
 function authError(code){const map={"auth/email-already-in-use":"Email sudah terdaftar.","auth/invalid-email":"Format email tidak valid.","auth/weak-password":"Password minimal 6 karakter.","auth/invalid-credential":"Email atau password salah.","auth/popup-blocked":"Popup diblokir browser.","auth/unauthorized-domain":"Domain belum diizinkan di Firebase Authentication."};return map[code]||"Gagal autentikasi: "+(code||"periksa koneksi dan konfigurasi Firebase.");}
 authApi.onAuthStateChanged(auth,async user=>{
  currentUser=user;
+ if(typeof updateAgentQuotaLabel==='function')updateAgentQuotaLabel();
  if(user){
   $("#authOpen").classList.add("hidden");$("#userPill").classList.remove("hidden");$("#userEmail").textContent=user.displayName||user.email||"Coder";$("#userInitial").textContent=(user.displayName||user.email||"U").charAt(0).toUpperCase();
   await loadProgress(user);
@@ -452,7 +453,7 @@ function openCreateApp() {
 }
 
 function closeCreateApp() {
-  createAppModal?.classList.add('hidden');
+  hideCodexModal(createAppModal);
 }
 
 $('#openCreateApp')?.addEventListener('click', openCreateApp);
@@ -607,8 +608,15 @@ function renderAgentFiles(files){
   agentOutput.innerHTML = `<div class="review-topline"><div class="eyebrow">PROJECT GENERATED • ${agentFiles.length} FILES</div><span class="review-time">READY</span></div><div class="review-content"><h3>Project website berhasil disiapkan</h3><p>File project siap diekspor. Periksa daftar file sebelum publish.</p><ul>${agentFiles.map(f=>`<li><code>${escapeHtml(f.path)}</code> <small>(${f.content.length.toLocaleString('id-ID')} karakter)</small></li>`).join('')}</ul></div>`;
   $('#exportAgentZip').disabled=false;$('#publishAgent').disabled=false;
 }
+const AGENT_DAILY_LIMIT = 50;
+function agentQuotaKey(){const identity=currentUser?.uid||currentUser?.email||'guest';return `codex-agent-quota:${identity}:${new Date().toISOString().slice(0,10)}`;}
+function getAgentUsage(){return Math.min(AGENT_DAILY_LIMIT,Math.max(0,Number(localStorage.getItem(agentQuotaKey()))||0));}
+function updateAgentQuotaLabel(){let label=document.querySelector('#agentQuotaLabel');if(!label){label=document.createElement('div');label.id='agentQuotaLabel';label.className='agent-quota';runAgentButton?.insertAdjacentElement('afterend',label);}if(label)label.textContent=`Kuota AI Agent hari ini: ${getAgentUsage()}/${AGENT_DAILY_LIMIT} pesan`;}
+updateAgentQuotaLabel();
 runAgentButton?.addEventListener('click',async()=>{
  const prompt=$('#agentPrompt').value.trim();if(!prompt){showToast('Tulis instruksi website terlebih dahulu.');return;}
+ if(getAgentUsage()>=AGENT_DAILY_LIMIT){showToast('Batas AI Agent 50 pesan hari ini sudah tercapai.');return;}
+ localStorage.setItem(agentQuotaKey(),String(getAgentUsage()+1));updateAgentQuotaLabel();
  runAgentButton.disabled=true;runAgentButton.textContent='AI AGENT RUNNING…';agentState.textContent='WORKING';agentFiles=[];$('#exportAgentZip').disabled=true;$('#publishAgent').disabled=true;
  agentOutput.innerHTML='<div class="review-loading" id="agentThinking">⌁ CODEX AI sedang merancang struktur, menulis file, dan memeriksa hasil…</div>';
  const stop=startThinking($('#agentThinking'),'AI Agent bekerja');
@@ -663,3 +671,38 @@ $('#repairButton')?.addEventListener('click',async()=>{
  }catch(e){title.textContent='SCAN SELESAI DENGAN CATATAN';msg.textContent='AI tidak dapat dihubungi.';result.textContent=e.message;}
 });
 $('#closeRepair')?.addEventListener('click',()=>$('#repairOverlay').classList.add('hidden'));
+
+
+// Centered modal exit transition shared by auth, certificate and APK builder.
+function hideCodexModal(modal){
+ if(!modal||modal.classList.contains('hidden'))return;
+ modal.classList.add('codex-closing');
+ const card=modal.querySelector('.modal-card');
+ if(card){card.style.animation='codexPopupOut .42s cubic-bezier(.4,0,1,1) both';}
+ setTimeout(()=>{modal.classList.add('hidden');modal.classList.remove('codex-closing');if(card)card.style.animation='';},420);
+}
+
+// Persistent UI theme preferences: one theme is applied across all interface components.
+(()=>{
+ const $id=id=>document.getElementById(id);
+ const defaults={theme:'liquid',accent:'#a855f7',glass:72};
+ let settings={...defaults};
+ try{settings={...defaults,...JSON.parse(localStorage.getItem('codex-ui-settings')||'{}')};}catch{}
+ function applyTheme(){
+  document.body.dataset.theme=settings.theme;
+  document.documentElement.style.setProperty('--ui-accent',settings.accent);
+  document.documentElement.style.setProperty('--glass-alpha',(Number(settings.glass)/100).toFixed(2));
+  document.documentElement.style.setProperty('--ui-border',settings.theme==='liquid'?`rgba(255,255,255,${Math.max(.08,Number(settings.glass)/300)})`:'rgba(255,255,255,.16)');
+  const select=$id('themeSelect'),accent=$id('themeAccent'),range=$id('glassStrength'),value=$id('glassStrengthValue');
+  if(select)select.value=settings.theme;if(accent)accent.value=settings.accent;if(range)range.value=settings.glass;if(value)value.textContent=settings.glass+'%';
+ }
+ applyTheme();
+ $id('openThemeSettings')?.addEventListener('click',()=>{$id('themeModal').classList.remove('hidden');applyTheme();});
+ document.querySelectorAll('[data-close="theme"]').forEach(el=>el.addEventListener('click',()=>$id('themeModal').classList.add('hidden')));
+ $id('glassStrength')?.addEventListener('input',e=>{$id('glassStrengthValue').textContent=e.target.value+'%';});
+ $id('saveThemeSettings')?.addEventListener('click',()=>{
+  settings={theme:$id('themeSelect').value,accent:$id('themeAccent').value,glass:Number($id('glassStrength').value)};
+  localStorage.setItem('codex-ui-settings',JSON.stringify(settings));applyTheme();$id('themeModal').classList.add('hidden');showToast('Tema antarmuka berhasil diterapkan.');
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$id('themeModal')?.classList.add('hidden');}});
+})();

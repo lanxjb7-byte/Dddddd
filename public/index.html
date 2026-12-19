@@ -14,6 +14,7 @@
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">C</span><span>CODEX<span class="muted-brand">ACADEMY</span></span></a>
     <div class="top-actions">
+      <button class="btn btn-ghost theme-open" id="openThemeSettings" type="button" aria-label="Pengaturan tampilan">◐ Tema</button>
       <button class="monitor-toggle" id="monitorToggle" type="button" aria-pressed="false"><span class="monitor-icon">▣</span><span>MODE MONITOR</span><i class="monitor-state">OFF</i></button>
       <span id="syncStatus" class="sync-status">● Offline progress</span>
       <button class="btn btn-ghost" id="authOpen">Sign in</button>
@@ -178,6 +179,28 @@ console.log(`Halo dari ${nama}!`);</textarea></label>
       <div class="repair-overlay hidden" id="repairOverlay"><div class="repair-card"><button class="repair-close" id="closeRepair">×</button><div class="water-vessel"><div class="water-fill" id="repairWater"><div class="water-wave wave-a"></div><div class="water-wave wave-b"></div></div><div class="water-percent" id="repairPercent">0%</div></div><h3 id="repairTitle">CODEX SYSTEM REPAIR</h3><p id="repairMessage">Menyiapkan pemeriksaan...</p><div class="repair-track"><span id="repairTrackFill"></span></div><div id="repairResult" class="repair-result"></div></div></div>
       <footer class="footer">© 2026 CODEX ACADEMY <span>LEARN • BUILD • LEVEL UP</span></footer>
     </main>
+  </div>
+
+
+  <div id="themeModal" class="modal hidden theme-modal">
+    <div class="modal-backdrop" data-close="theme"></div>
+    <div class="modal-card theme-card">
+      <button class="modal-close" data-close="theme" aria-label="Tutup">×</button>
+      <div class="eyebrow">PERSONALIZE YOUR WORKSPACE</div>
+      <h2>Pengaturan UI</h2>
+      <p class="muted">Pilih gaya tampilan untuk seluruh halaman, menu, tombol, dan panel.</p>
+      <label for="themeSelect">Gaya antarmuka</label>
+      <select id="themeSelect" class="theme-select">
+        <option value="liquid">Liquid Glass</option>
+        <option value="cyber">Cyberpunk Glitch</option>
+        <option value="minimal">Minimal Dark</option>
+      </select>
+      <label for="themeAccent">Warna aksen</label>
+      <input id="themeAccent" type="color" value="#a855f7">
+      <label for="glassStrength">Transparansi kaca <span id="glassStrengthValue">72%</span></label>
+      <input id="glassStrength" type="range" min="25" max="95" value="72">
+      <button class="btn btn-primary full" id="saveThemeSettings" type="button">Terapkan tema</button>
+    </div>
   </div>
 
   <div id="authModal" class="modal hidden"><div class="modal-backdrop" data-close="auth"></div><div class="modal-card"><button class="modal-close" data-close="auth">×</button><div class="eyebrow">YOUR CODING ACCOUNT</div><h2 id="authTitle">Masuk ke Codex</h2><p class="muted">Simpan progres belajar di akunmu.</p><form id="authForm"><label>Email<input id="authEmail" type="email" placeholder="nama@email.com" required></label><label>Password<input id="authPassword" type="password" minlength="6" placeholder="Minimal 6 karakter" required></label><button class="btn btn-primary full" id="authSubmit" type="submit">Masuk</button></form><button class="btn btn-google full" id="googleLogin">G Masuk dengan Google</button><p class="auth-switch"><span id="authSwitchText">Belum punya akun?</span> <button id="toggleAuthMode">Daftar</button></p><p id="authError" class="error-text"></p></div></div>
