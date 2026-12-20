@@ -454,3 +454,76 @@ body .nav-item.active{border-color:color-mix(in srgb,var(--ui-accent) 60%,transp
 
 @keyframes codexPopupOut{to{opacity:0;transform:translate3d(0,22px,0) scale(.96);filter:blur(6px)}}
 .modal.codex-closing .modal-backdrop{animation:codexBackdropOut .42s ease both}@keyframes codexBackdropOut{to{opacity:0}}
+
+
+/* CODEX unified visual system: Cyberpunk Glitch x Liquid Glass */
+:root {
+  --ui-accent: #c026ff;
+  --ui-glass: rgba(19, 17, 39, .66);
+  --ui-glass-border: rgba(174, 111, 255, .34);
+  --ui-cyan: #45f3ff;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(123, 31, 162, .20), transparent 36%),
+    radial-gradient(ellipse at 88% 24%, rgba(0, 224, 255, .10), transparent 34%),
+    linear-gradient(145deg, #080711 0%, #10091d 52%, #080b16 100%);
+}
+.panel, .modal-card, .sidebar, .topbar, .mini-card, .project-empty-wrap,
+.chat-panel, .lesson-card, .dash-card, .exam-area, .builder-connection {
+  background: var(--ui-glass, rgba(19,17,39,.66));
+  border-color: var(--ui-glass-border, rgba(174,111,255,.34));
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: 0 12px 42px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.055);
+}
+.btn-primary, .create-app-launch {
+  border: 1px solid rgba(69,243,255,.42);
+  box-shadow: 0 0 18px rgba(192,38,255,.22), inset 0 1px rgba(255,255,255,.2);
+}
+.btn-primary:hover, .create-app-launch:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 0 24px rgba(69,243,255,.24), 0 0 28px rgba(192,38,255,.2);
+}
+.brand-mark, .eyebrow, .sparkle { text-shadow: 0 0 12px rgba(69,243,255,.45); }
+/* Every dialog is viewport-centered, including mobile browser viewports. */
+.modal {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 10000 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  overflow: auto;
+  box-sizing: border-box;
+}
+.modal.hidden { display: none !important; }
+.modal-backdrop { position: fixed !important; inset: 0 !important; }
+.modal-card {
+  width: min(620px, 100%) !important;
+  max-height: min(88dvh, 820px) !important;
+  margin: auto !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  border: 1px solid rgba(69,243,255,.25) !important;
+  background: rgba(17,14,32,.82) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 0 0 1px rgba(192,38,255,.12), 0 24px 90px rgba(0,0,0,.65), 0 0 34px rgba(192,38,255,.12) !important;
+}
+.create-app-card { width: min(620px, 100%) !important; max-height: 88dvh !important; }
+/* Chat conversation: assistant stays left, the user's messages stay right. */
+.chat-messages { display: flex !important; flex-direction: column !important; align-items: stretch; }
+.chat-bubble { width: fit-content; max-width: min(84%, 620px); overflow-wrap: anywhere; }
+.ai-bubble { align-self: flex-start !important; border-radius: 4px 15px 15px 15px; }
+.user-bubble { align-self: flex-end !important; margin-left: auto; border-radius: 15px 4px 15px 15px; }
+@media (max-width: 650px) {
+  .modal { padding-left: 10px; padding-right: 10px; }
+  .modal-card { width: 100% !important; padding: 22px 18px !important; max-height: 86dvh !important; }
+  .create-app-card { max-height: 86dvh !important; }
+  .chat-bubble { max-width: 90%; }
+}

@@ -14,7 +14,6 @@
   <header class="topbar">
     <a class="brand" href="#"><span class="brand-mark">C</span><span>CODEX<span class="muted-brand">ACADEMY</span></span></a>
     <div class="top-actions">
-      <button class="btn btn-ghost theme-open" id="openThemeSettings" type="button" aria-label="Pengaturan tampilan">◐ Tema</button>
       <button class="monitor-toggle" id="monitorToggle" type="button" aria-pressed="false"><span class="monitor-icon">▣</span><span>MODE MONITOR</span><i class="monitor-state">OFF</i></button>
       <span id="syncStatus" class="sync-status">● Offline progress</span>
       <button class="btn btn-ghost" id="authOpen">Sign in</button>
@@ -181,27 +180,6 @@ console.log(`Halo dari ${nama}!`);</textarea></label>
     </main>
   </div>
 
-
-  <div id="themeModal" class="modal hidden theme-modal">
-    <div class="modal-backdrop" data-close="theme"></div>
-    <div class="modal-card theme-card">
-      <button class="modal-close" data-close="theme" aria-label="Tutup">×</button>
-      <div class="eyebrow">PERSONALIZE YOUR WORKSPACE</div>
-      <h2>Pengaturan UI</h2>
-      <p class="muted">Pilih gaya tampilan untuk seluruh halaman, menu, tombol, dan panel.</p>
-      <label for="themeSelect">Gaya antarmuka</label>
-      <select id="themeSelect" class="theme-select">
-        <option value="liquid">Liquid Glass</option>
-        <option value="cyber">Cyberpunk Glitch</option>
-        <option value="minimal">Minimal Dark</option>
-      </select>
-      <label for="themeAccent">Warna aksen</label>
-      <input id="themeAccent" type="color" value="#a855f7">
-      <label for="glassStrength">Transparansi kaca <span id="glassStrengthValue">72%</span></label>
-      <input id="glassStrength" type="range" min="25" max="95" value="72">
-      <button class="btn btn-primary full" id="saveThemeSettings" type="button">Terapkan tema</button>
-    </div>
-  </div>
 
   <div id="authModal" class="modal hidden"><div class="modal-backdrop" data-close="auth"></div><div class="modal-card"><button class="modal-close" data-close="auth">×</button><div class="eyebrow">YOUR CODING ACCOUNT</div><h2 id="authTitle">Masuk ke Codex</h2><p class="muted">Simpan progres belajar di akunmu.</p><form id="authForm"><label>Email<input id="authEmail" type="email" placeholder="nama@email.com" required></label><label>Password<input id="authPassword" type="password" minlength="6" placeholder="Minimal 6 karakter" required></label><button class="btn btn-primary full" id="authSubmit" type="submit">Masuk</button></form><button class="btn btn-google full" id="googleLogin">G Masuk dengan Google</button><p class="auth-switch"><span id="authSwitchText">Belum punya akun?</span> <button id="toggleAuthMode">Daftar</button></p><p id="authError" class="error-text"></p></div></div>
   <div id="certificateModal" class="modal hidden cert-modal"><div class="modal-backdrop" data-close="certificate"></div><div class="modal-card cert-modal-card"><button class="modal-close" data-close="certificate">×</button><div class="eyebrow">PERSONAL HANDWRITTEN SIGNATURE</div><h2>Konfirmasi tanda tangan</h2><p class="muted">Tuliskan tanda tanganmu di area kosong. Gunakan jari atau stylus seperti menulis di buku.</p><label class="cert-name-label">Nama pada sertifikat<input id="certificateName" maxlength="60" placeholder="Nama lengkap" autocomplete="name"></label><div class="signature-head"><b>TANDA TANGAN PESERTA</b><button class="text-btn" id="clearSignature" type="button">Hapus goresan</button></div><canvas id="signaturePad" width="1200" height="300" aria-label="Area tanda tangan, gambar dengan jari atau stylus"></canvas><small class="signature-hint">Goreskan tanda tangan di dalam kotak. Tanda tangan wajib diisi sebelum PNG dibuat.</small><div class="cert-modal-actions"><button class="btn btn-ghost" data-close="certificate" type="button">Batal</button><button class="btn btn-primary" id="generateCertificatePng" type="button">Buat & Unduh PNG</button></div><p id="certError" class="error-text"></p></div></div>
