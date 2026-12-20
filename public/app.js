@@ -682,27 +682,4 @@ function hideCodexModal(modal){
  setTimeout(()=>{modal.classList.add('hidden');modal.classList.remove('codex-closing');if(card)card.style.animation='';},420);
 }
 
-// Persistent UI theme preferences: one theme is applied across all interface components.
-(()=>{
- const $id=id=>document.getElementById(id);
- const defaults={theme:'liquid',accent:'#a855f7',glass:72};
- let settings={...defaults};
- try{settings={...defaults,...JSON.parse(localStorage.getItem('codex-ui-settings')||'{}')};}catch{}
- function applyTheme(){
-  document.body.dataset.theme=settings.theme;
-  document.documentElement.style.setProperty('--ui-accent',settings.accent);
-  document.documentElement.style.setProperty('--glass-alpha',(Number(settings.glass)/100).toFixed(2));
-  document.documentElement.style.setProperty('--ui-border',settings.theme==='liquid'?`rgba(255,255,255,${Math.max(.08,Number(settings.glass)/300)})`:'rgba(255,255,255,.16)');
-  const select=$id('themeSelect'),accent=$id('themeAccent'),range=$id('glassStrength'),value=$id('glassStrengthValue');
-  if(select)select.value=settings.theme;if(accent)accent.value=settings.accent;if(range)range.value=settings.glass;if(value)value.textContent=settings.glass+'%';
- }
- applyTheme();
- $id('openThemeSettings')?.addEventListener('click',()=>{$id('themeModal').classList.remove('hidden');applyTheme();});
- document.querySelectorAll('[data-close="theme"]').forEach(el=>el.addEventListener('click',()=>$id('themeModal').classList.add('hidden')));
- $id('glassStrength')?.addEventListener('input',e=>{$id('glassStrengthValue').textContent=e.target.value+'%';});
- $id('saveThemeSettings')?.addEventListener('click',()=>{
-  settings={theme:$id('themeSelect').value,accent:$id('themeAccent').value,glass:Number($id('glassStrength').value)};
-  localStorage.setItem('codex-ui-settings',JSON.stringify(settings));applyTheme();$id('themeModal').classList.add('hidden');showToast('Tema antarmuka berhasil diterapkan.');
- });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){$id('themeModal')?.classList.add('hidden');}});
-})();
+// Unified Cyberpunk Glitch + Liquid Glass styling is applied by CSS. Theme controls removed.
