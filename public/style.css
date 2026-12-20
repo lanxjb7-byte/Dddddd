@@ -732,3 +732,159 @@ input:focus,textarea:focus,select:focus{
 @media(max-width:760px){.sidebar{width:calc(100vw - 16px)!important;bottom:8px!important;padding:6px!important;border-radius:16px!important;gap:3px!important}.sidebar .nav-item{min-height:43px;flex:0 0 auto;padding:8px 11px!important;font-size:9px!important;gap:6px}.sidebar .nav-item span{font-size:14px!important}.main-content{padding-bottom:112px!important}}
 @media(max-width:430px){.auth-glass-card{padding:29px 22px 22px!important;border-radius:21px!important}.auth-glass-card h2{font-size:26px}.sidebar .nav-item{padding:8px 9px!important;font-size:8px!important}.sidebar .nav-item span{font-size:13px!important}}
 @media(prefers-reduced-motion:reduce){.auth-glass-card{animation:none}}
+
+
+
+/* =========================================================
+   CODEX ACADEMY — NEON CYAN GLASS UI REFRESH
+   Global visual layer: dark glass, cyan glow, responsive motion
+   ========================================================= */
+:root{
+  --cx-violet:#42eaff;
+  --cx-pink:#168dff;
+  --cx-cyan:#54efff;
+  --cx-bg:#050b14;
+  --line:rgba(94,210,239,.20);
+  --text:#effbff;
+  --muted:#8ba8b8;
+  --purple:#42dff5;
+  --pink:#399dff;
+}
+html{scroll-behavior:smooth}
+body{
+  color:#effbff;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(0,190,235,.15),transparent 34%),
+    radial-gradient(ellipse at 88% 24%,rgba(27,102,255,.12),transparent 32%),
+    radial-gradient(ellipse at 55% 100%,rgba(0,225,255,.07),transparent 38%),
+    linear-gradient(145deg,#050a12 0%,#081522 52%,#050b16 100%)!important;
+  background-attachment:fixed;
+}
+body:before{
+  opacity:.12!important;
+  background-image:
+    linear-gradient(rgba(69,222,255,.075) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(69,222,255,.075) 1px,transparent 1px)!important;
+  background-size:42px 42px!important;
+}
+body:after{opacity:.035!important}
+.topbar{
+  background:rgba(5,13,24,.76)!important;
+  border-bottom:1px solid rgba(76,220,255,.18)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(165%)!important;
+  backdrop-filter:blur(24px) saturate(165%)!important;
+}
+.brand-mark,.feature-icon,.ai-avatar,.orb-core{
+  background:linear-gradient(145deg,rgba(56,231,255,.72),rgba(22,105,205,.9))!important;
+  box-shadow:0 0 24px rgba(35,205,255,.28),inset 0 1px 0 #ffffff55!important;
+}
+.brand-mark{border:1px solid rgba(130,239,255,.38)}
+.eyebrow,.side-label{color:#75eaff!important;text-shadow:0 0 12px rgba(66,224,255,.22)}
+.gradient-text{
+  background:linear-gradient(90deg,#f4feff,#68eaff 42%,#7baaff 78%,#f4feff);
+  background-size:180% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+@keyframes neonTextDrift{to{background-position:180% center}}
+.gradient-text{animation:neonTextDrift 9s linear infinite}
+.panel,.stat-card,.quick-card,.mini-card,.dash-info-card,.dash-feature,
+.lesson-row,.chat-panel,.exam-area,.leaderboard-panel,.cert-overview,
+.cert-note,.code-box,.agent-compose,.agent-output-panel,.agent-publish-panel,
+.project-empty-wrap,.builder-waiting{
+  background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.018) 48%,rgba(54,220,255,.035)),rgba(7,18,31,.68)!important;
+  border:1px solid rgba(92,208,235,.19)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 14px 38px rgba(0,0,0,.25)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(155%);
+  backdrop-filter:blur(22px) saturate(155%);
+}
+.panel:hover,.stat-card:hover,.quick-card:hover,.mini-card:hover,.dash-feature:hover{
+  border-color:rgba(77,225,255,.42)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 18px 42px rgba(0,0,0,.32),0 0 24px rgba(37,202,255,.10)!important;
+}
+.dash-welcome{
+  background:
+    radial-gradient(circle at 82% 20%,rgba(57,226,255,.18),transparent 30%),
+    linear-gradient(115deg,rgba(10,64,91,.88),rgba(12,45,78,.86) 55%,rgba(10,25,53,.92))!important;
+  border:1px solid rgba(93,226,255,.34)!important;
+  box-shadow:0 16px 48px rgba(0,0,0,.25),0 0 34px rgba(36,195,255,.10)!important;
+}
+.dash-welcome:before,.dash-welcome:after{border-color:rgba(97,227,255,.18)!important}
+.dash-welcome .eyebrow{color:#9bf3ff!important}
+.dash-welcome h1 span{color:#9bf3ff!important;text-shadow:0 0 22px rgba(66,220,255,.25)}
+.dash-feature{background:linear-gradient(145deg,rgba(12,38,57,.82),rgba(8,17,32,.82))!important}
+.feature-icon,.stat-icon{background:rgba(38,191,226,.13)!important;color:#7cecff!important}
+.btn-primary,.quick-action-primary{
+  color:#f5feff!important;
+  background:linear-gradient(105deg,#087da5,#087fc2 55%,#2459b5)!important;
+  border:1px solid rgba(125,239,255,.42)!important;
+  box-shadow:0 8px 25px rgba(0,160,220,.20),inset 0 1px 0 rgba(255,255,255,.24)!important;
+}
+.btn-primary:hover,.quick-action-primary:hover{
+  box-shadow:0 10px 30px rgba(0,192,238,.28),0 0 22px rgba(47,205,255,.14)!important;
+}
+.btn-ghost,.quick-action-secondary,.track-tab,.monitor-toggle{
+  color:#b9d8e5!important;
+  background:rgba(12,30,47,.68)!important;
+  border:1px solid rgba(105,196,224,.20)!important;
+}
+.track-tab.active{
+  color:#dffaff!important;
+  background:rgba(30,174,208,.18)!important;
+  border-color:rgba(76,226,255,.48)!important;
+  box-shadow:0 0 18px rgba(43,205,255,.10)!important;
+}
+.nav-item.active,.nav-item:hover{
+  color:#e8fcff!important;
+  background:linear-gradient(100deg,rgba(31,178,211,.18),rgba(29,94,160,.12))!important;
+  box-shadow:inset 2px 0 #50eaff,0 0 18px rgba(45,204,255,.09)!important;
+}
+.nav-item.active span{color:#65eaff!important;text-shadow:0 0 12px #42dff588}
+.sidebar{
+  border-color:rgba(91,213,242,.22)!important;
+  background:linear-gradient(125deg,rgba(8,28,46,.91),rgba(7,16,33,.94))!important;
+}
+input,textarea,select,.code-box textarea,.chat-form input,.modal-card input{
+  color:#eafaff!important;
+  background:rgba(3,14,27,.70)!important;
+  border-color:rgba(110,192,219,.23)!important;
+}
+input::placeholder,textarea::placeholder{color:#6f91a5!important}
+input:focus,textarea:focus,select:focus{
+  border-color:rgba(68,226,255,.72)!important;
+  box-shadow:0 0 0 3px rgba(68,226,255,.09),0 0 20px rgba(34,192,255,.12)!important;
+}
+.modal-backdrop{background:rgba(1,7,15,.78)!important;backdrop-filter:blur(15px) saturate(130%)}
+.modal-card,.create-app-card,.cert-modal-card{
+  color:#effbff!important;
+  background:linear-gradient(145deg,rgba(13,39,57,.94),rgba(6,15,31,.96))!important;
+  border:1px solid rgba(94,220,247,.30)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 28px 90px rgba(0,0,0,.68),0 0 35px rgba(28,178,230,.10)!important;
+}
+.modal-card h2,.modal-card h3{color:#f0fcff}
+.auth-glass-card{
+  background:linear-gradient(145deg,rgba(14,44,64,.91),rgba(5,15,30,.95) 58%,rgba(8,23,43,.94))!important;
+  border-color:rgba(95,229,255,.43)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 30px 100px rgba(0,0,0,.68),0 0 58px rgba(30,192,245,.18)!important;
+}
+.auth-submit{background:linear-gradient(105deg,#0785aa,#087fca 55%,#285cc0)!important}
+.auth-google{background:rgba(255,255,255,.055)!important}
+.auth-glass-card .auth-switch button{color:#66eaff!important}
+.pill,.level-pill{color:#9cf2ff!important;background:rgba(23,155,190,.16)!important}
+.progress-fill{background:linear-gradient(90deg,#16b9d5,#5bceff)!important}
+.progress-track{background:rgba(98,151,174,.18)!important}
+.ai-bubble{background:linear-gradient(135deg,rgba(42,190,220,.12),rgba(28,99,170,.16))!important;border-color:rgba(85,218,245,.22)!important}
+.user-bubble{background:linear-gradient(135deg,#087ea8,#245da9)!important}
+.footer{border-color:rgba(100,199,224,.14)!important}
+.footer span{color:#70dff2!important}
+.readme-download-link{
+  color:#c9f8ff!important;border-color:rgba(80,218,245,.30)!important;
+  background:rgba(25,139,172,.12)!important;box-shadow:0 0 18px rgba(30,190,230,.08)!important;
+}
+@media(max-width:650px){
+  .topbar{background:rgba(5,14,25,.91)!important}
+  .dash-welcome{background:linear-gradient(115deg,rgba(10,55,78,.95),rgba(8,24,48,.96))!important}
+  .sidebar{background:rgba(5,18,32,.94)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
