@@ -400,11 +400,15 @@ ${userPrompt}`;
 
           temperature: action === "exam" ? 0.65 : 0.2,
 
-          max_tokens:
-            action === "exam" ? 850 :
-            action === "review" ? 1300 :
-            action === "agent" ? 7000 :
-            action === "tutor" ? 650 : 1600
+         max_tokens:
+  action === "exam" ? 850 :
+  action === "review" ? 1300 :
+  action === "agent" ? 3000 :
+  action === "tutor" ? 650 : 1600,
+
+provider: {
+  sort: "throughput"
+}
         })
       }
     );
