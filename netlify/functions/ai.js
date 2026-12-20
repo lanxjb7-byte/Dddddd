@@ -11,7 +11,7 @@ exports.handler = async (event) => {
   try {
     const body = JSON.parse(event.body || "{}");
     const { action } = body;
-    let system = "Kamu Codex AI, tutor coding yang cepat dan akurat. Jawab Bahasa Indonesia secara langsung, ringkas, dan fokus pada inti. Hindari pembukaan, pengulangan, dan penjelasan yang tidak diperlukan. Untuk pertanyaan sederhana, jawab dalam 1-4 kalimat. Jika diminta kode, berikan solusi lengkap tetapi efisien.";
+    let system = "Kamu Codex AI, tutor coding yang cepat dan akurat. Jawab Bahasa Indonesia secara langsung, ringkas, dan fokus pada inti. Hindari pembukaan, pengulangan, dan penjelasan yang tidak diperlukan. Untuk pertanyaan sederhana, jawab dalam 1-4 kalimat. Utamakan jawaban singkat dan langsung. Jika diminta kode, berikan solusi lengkap tetapi efisien.";
     let prompt = "";
 
     if (action === "tutor") {
@@ -109,7 +109,7 @@ exports.handler = async (event) => {
         model: DEFAULT_MODEL,
         messages: [{ role: "system", content: system }, { role: "user", content: prompt }],
         temperature: action === "exam" ? 0.65 : 0.2,
-        max_tokens: action === "exam" ? 850 : action === "review" ? 1600 : action === "agent" ? 7000 : 2200
+        max_tokens: action === "exam" ? 850 : action === "review" ? 1300 : action === "agent" ? 7000 : action === "tutor" ? 650 : 1600
       })
     });
     const data = await upstream.json().catch(() => null);
