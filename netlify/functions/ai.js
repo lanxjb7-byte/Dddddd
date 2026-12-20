@@ -418,12 +418,31 @@ ${userPrompt}`;
     }
 
     if (!upstream.ok) {
-      const message =
-        data?.error?.message || `OpenRouter error (${upstream.status})`;
+  const err = data?.error || {};
+  const metadata = err.metadata || {};
 
-      return json(upstream.status, {
-        error: message
-      });
+  const details = [
+    `HTTP: ${upstream.status}`,
+    `Model: ${selectedModel}`,
+    `Pesan: ${err.message || "OpenRouter error"}`,
+    metadata.provider_name
+      ? `Provider: ${metadata.provider_name}`
+      : "",
+    metadata.raw
+      ? `Detail: ${String(metadata.raw).slice(0, 500)}`
+      : "",
+    err.code ? `Kode: ${err.code}` : ""
+  ].filter(Boolean);
+
+  console.error("CODEX OpenRouter Agent Error:", {
+    status: upstream.status,
+    model: selectedModel,
+    error: err
+  });
+
+  return json(upstream.status, {
+    error: details.join(" | ")
+  });
     }
 
     const answer = data?.choices?.[0]?.message?.content || "";
