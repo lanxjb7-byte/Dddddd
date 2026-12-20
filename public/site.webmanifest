@@ -1,0 +1,17 @@
+{
+  "name": "CODEX ACADEMY",
+  "short_name": "CODEX",
+  "description": "CODEX ACADEMY — Codings Ai Schools",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090812",
+  "theme_color": "#090812",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
