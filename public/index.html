@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/style.css">
 </head>
   
-<body>
+<body>\n  <div id="cursorIntro" class="cursor-intro" aria-hidden="true"><canvas id="cursorIntroCanvas"></canvas><div class="cursor-intro-copy"><span>CODEX ACADEMY</span><b>ASSEMBLING YOUR WORKSPACE</b><i id="cursorIntroStatus">INITIALIZING INTERFACE</i><div class="cursor-intro-track"><span></span></div></div></div>
   <header class="topbar">
 <button class="gear" id="menu" aria-label="Buka navigasi" aria-controls="drawer" aria-expanded="false"><i data-lucide="settings"></i></button><a class="brand" href="#" data-go="dashboard"><span class="brand-mark"><i data-lucide="hexagon"></i><i data-lucide="code-xml"></i></span><span>CODEX<span class="muted-brand"> ACADEMY</span></span></a>
     <div class="top-actions">
@@ -31,7 +31,7 @@
       <button class="nav-item" data-view="exam"><i data-lucide="brain-circuit"></i> Ujian AI</button>
       <button class="nav-item" data-view="leaderboard"><i data-lucide="trophy"></i> Leaderboard</button>
       <button class="nav-item" data-view="certificate"><i data-lucide="award"></i> Sertifikat</button></details><details open><summary>Workspace <i data-lucide="chevron-down"></i></summary>
-      <button class="nav-item ai-agent-nav" data-view="agent"><i data-lucide="layers"></i> AI Agent</button><button class="nav-item" data-view="builder"><i data-lucide="smartphone"></i> APK Builder</button></details><div class="links">    <a class="readme-download-link" href="https://www.mediafire.com/file/1sldf0mq6bp5m42/README.txt/file" target="_blank" rel="noopener noreferrer" aria-label="Download readme.txt">Download readme.txt</a>  <a class="donate-codex-link" href="https://codex-donate.netlify.app" target="_blank" rel="noopener noreferrer">Donate Codex</a></div>
+      <button class="nav-item" data-view="deploy"><i data-lucide="layers"></i> Deploy Project</button><button class="nav-item" data-view="builder"><i data-lucide="smartphone"></i> APK Builder</button></details><div class="links">    <a class="readme-download-link" href="https://www.mediafire.com/file/1sldf0mq6bp5m42/README.txt/file" target="_blank" rel="noopener noreferrer" aria-label="Download readme.txt">Download readme.txt</a>  <a class="donate-codex-link" href="https://codex-donate.netlify.app" target="_blank" rel="noopener noreferrer">Donate Codex</a></div>
       <div class="sidebar-bottom">
         <div class="mini-card"><div class="mini-icon">✦</div><b>Dev Lixx</b><p>Jangan lupa support Codex</p></div>
         <div class="side-foot">CODEX ACADEMY <span>V5.0</span></div>
@@ -147,21 +147,36 @@ console.log(`Halo dari ${nama}!`);</textarea></label>
         <div class="panel cert-overview"><div><div class="eyebrow">CERTIFICATE ELIGIBILITY</div><h3>Perjalanan belajarmu</h3><p class="muted">Sertifikat akan merangkum progres yang tercatat di akun/perangkat ini secara jujur.</p></div><div class="cert-metrics"><div><b id="certXp">0</b><small>XP</small></div><div><b id="certLessons">0</b><small>Materi selesai</small></div><div><b id="certBest">—</b><small>Nilai terbaik</small></div><div><b id="certLevel">1</b><small>Level</small></div></div><button class="btn btn-primary" id="startCertificate">✧ Buat Sertifikat PNG</button></div>
         <div class="panel cert-note"><b>Keaslian dan tanda tangan</b><p class="muted">Tanda tangan dibuat dengan goresan jari/stylus dan disematkan ke PNG. Ini adalah tanda tangan dekoratif/persetujuan peserta, bukan verifikasi identitas atau tanda tangan digital tersertifikasi.</p></div>
       </section>
-      <section class="view" id="view-agent">
-        <div class="page-heading"><div class="eyebrow">CODEX AUTONOMOUS WEB WORKSPACE</div><h1>AI Agent <span class="sparkle">⌁</span></h1><p class="subtext">Bangun dan kelola project website dengan AI. Mode ini khusus WEB, bukan APK.</p></div>
-        <div class="agent-layout">
-          <div class="panel agent-compose">
-            <div class="agent-status"><span class="live-dot">●</span> OPENROUTER CONNECTED VIA SERVER <span class="agent-model">MODEL: SERVER CONFIG</span></div>
-            <label for="agentPrompt">INSTRUKSI PROJECT</label>
-            <textarea id="agentPrompt" rows="8" maxlength="18000" placeholder="Contoh: Buat website toko digital modern dengan halaman produk, keranjang, checkout demo, responsive, dan tema cyberpunk..."></textarea>
-            <div class="agent-actions"><button class="btn btn-primary" id="runAgent">✦ Jalankan AI Agent</button><button class="btn btn-ghost" id="clearAgent">Bersihkan</button></div>
-            <div class="agent-hint">Instruksi panjang didukung hingga 18.000 karakter. Jangan masukkan password, API key, atau data rahasia.</div>
+      <section class="view" id="view-deploy">
+        <div class="page-heading"><div class="eyebrow">CODEX PROJECT CONTROL CENTER</div><h1>DEPLOY <span class="gradient-text">PROJECT</span></h1><p class="subtext">Deploy website ke Vercel, Netlify, atau Codex. Pilih project untuk rename, mengelola secret, dan memperbarui source.</p></div>
+        <div class="deploy-platform-grid">
+          <button class="deploy-platform active" data-platform="vercel"><span class="deploy-logo">▲</span><b>VERCEL</b><small>Deploy & manage project</small></button>
+          <button class="deploy-platform" data-platform="netlify"><span class="deploy-logo netlify-logo">◆</span><b>NETLIFY</b><small>Deploy & manage site</small></button>
+          <button class="deploy-platform" data-platform="codex"><span class="deploy-logo codex-logo">C</span><b>CODEX HOSTING</b><small>*.codex.my.id</small></button>
+        </div>
+        <div class="deploy-workspace">
+          <div class="panel deploy-project-panel">
+            <div class="panel-top"><h3>PROJECT MANAGER</h3><span class="pill" id="deployConnection">API NOT CONNECTED</span></div>
+            <label class="deploy-label" for="deployProjectSelect">PILIH PROJECT</label>
+            <select id="deployProjectSelect"><option value="">Pilih project dari provider</option></select>
+            <div class="deploy-field"><label for="deployProjectName">NAMA PROJECT / DOMAIN</label><input id="deployProjectName" maxlength="48" placeholder="nama-website"></div>
+            <div class="deploy-field"><label for="deployProjectUrl">PROJECT URL</label><input id="deployProjectUrl" placeholder="https://project.example"></div>
+            <div class="deploy-field"><label for="deployProjectFiles">SOURCE PROJECT (ZIP)</label><input id="deployProjectFiles" type="file" accept=".zip,application/zip"><small>Upload ZIP untuk deployment baru atau update project terpilih.</small></div>
+            <div class="deploy-action-row"><button class="btn btn-ghost" id="refreshDeployProjects">↻ Refresh Projects</button><button class="btn btn-primary" id="deployNow">DEPLOY / UPDATE</button></div>
+            <div class="deploy-action-row"><button class="btn btn-ghost" id="renameDeployProject">Rename Project</button><button class="btn btn-ghost" id="editDeployProject">Edit Selected</button></div>
+            <div class="deploy-result" id="deployResult" aria-live="polite">Pilih provider dan hubungkan backend deployment untuk memulai.</div>
           </div>
-          <div class="panel agent-output-panel"><div class="panel-top"><h3>AGENT OUTPUT</h3><span class="pill" id="agentState">STANDBY</span></div><div id="agentOutput" class="agent-output"><div class="empty-state"><div>⌁</div><h3>Siap membangun website</h3><p>Tulis kebutuhan project di panel sebelah, lalu jalankan AI Agent.</p></div></div>
-            <div class="agent-export"><button class="btn btn-ghost" id="exportAgentZip" disabled>↓ Export ZIP</button><button class="btn btn-ghost" id="publishAgent" disabled>↗ Publish</button></div>
+          <div class="panel deploy-secrets-panel">
+            <div class="panel-top"><h3>ENVIRONMENT SECRETS & KEYS</h3><span class="pill">PRIVATE</span></div>
+            <p class="muted">Kelola environment variables untuk project terpilih. Nilai rahasia tidak ditampilkan kembali setelah disimpan.</p>
+            <div class="deploy-field"><label for="secretName">KEY NAME</label><input id="secretName" maxlength="120" placeholder="OPENROUTER_API_KEY"></div>
+            <div class="deploy-field"><label for="secretValue">SECRET VALUE</label><input id="secretValue" type="password" autocomplete="new-password" placeholder="Masukkan secret atau API key"></div>
+            <div class="deploy-action-row"><button class="btn btn-primary" id="saveDeploySecret">＋ Add / Update Secret</button><button class="btn btn-ghost" id="loadDeploySecrets">Load Keys</button></div>
+            <div id="deploySecretList" class="deploy-secret-list"><div class="empty-state"><div>⌑</div><h3>Secret aman</h3><p>Pilih project untuk mengelola environment variables.</p></div></div>
+            <p class="deploy-security-note">Jangan memasukkan token provider di browser. Koneksi provider harus dilakukan melalui backend server-side yang menyimpan token secara aman.</p>
           </div>
         </div>
-        <div class="panel agent-publish-panel hidden" id="agentPublishPanel"><div class="panel-top"><h3>DEPLOY CONTROL</h3><button class="text-btn" id="closePublish">Tutup ×</button></div><p class="muted">Publish baru, redeploy ke project yang sudah ada, atau rename site/project. Token hanya dipakai untuk permintaan ini.</p><div class="publish-fields"><label>Platform<select id="publishPlatform"><option value="netlify">Netlify</option><option value="vercel">Vercel</option></select></label><label>Perintah<select id="publishOperation"><option value="publish">Publish baru</option><option value="redeploy">Redeploy project</option><option value="rename">Rename project/site</option></select></label><label>Access token<input id="publishToken" type="password" autocomplete="off" placeholder="Tempel token platform"></label><label>Nama project / nama baru<input id="publishName" maxlength="50" placeholder="codex-web-project"></label><label id="publishTargetWrap">Site ID / Project ID<input id="publishTargetId" autocomplete="off" placeholder="ID project yang sudah ada"></label></div><div class="agent-hint" id="publishHelp">Publish baru akan membuat project/site baru.</div><button class="btn btn-primary" id="confirmPublish">Publish website</button><div id="publishResult" class="agent-hint"></div></div>
+        <div class="panel deploy-domain-panel"><div class="eyebrow">CODEX CUSTOM DOMAIN</div><h3>Publish ke domain Codex</h3><p class="muted">Format URL project Codex:</p><div class="codex-domain-preview"><span>https://</span><b id="codexDomainPreview">nama-web</b><span>.codex.my.id</span></div><small>Domain aktif setelah backend hosting mengatur subdomain, DNS, SSL, dan routing project.</small></div>
       </section>
       <div class="repair-dock"><div class="repair-copy"><b>ADA MASALAH DI CODEX?</b><small>Jalankan pemeriksaan dan minta AI menganalisis kendala.</small></div><button class="repair-button" id="repairButton"><span>✧</span> Perbaiki Masalah</button></div>
       <div class="repair-overlay hidden" id="repairOverlay"><div class="repair-card"><button class="repair-close" id="closeRepair">×</button><div class="water-vessel"><div class="water-fill" id="repairWater"><div class="water-wave wave-a"></div><div class="water-wave wave-b"></div></div><div class="water-percent" id="repairPercent">0%</div></div><h3 id="repairTitle">CODEX SYSTEM REPAIR</h3><p id="repairMessage">Menyiapkan pemeriksaan...</p><div class="repair-track"><span id="repairTrackFill"></span></div><div id="repairResult" class="repair-result"></div></div></div>
