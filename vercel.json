@@ -5,6 +5,9 @@
     },
     "api/builder.js": {
       "maxDuration": 60
+    },
+    "api/deployment.js": {
+      "maxDuration": 60
     }
   }
 }

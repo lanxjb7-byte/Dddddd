@@ -65,51 +65,46 @@ Konfigurasi Web SDK sudah dipasang di `firebase.js`. Firebase web config bukan p
 - Teks disiplin mengikuti progres yang benar-benar tersimpan (jumlah materi, XP, level, dan nilai ujian terbaik). Sistem tidak mengarang streak/hari belajar karena data historis tersebut belum direkam.
 - Tanda tangan goresan merupakan tanda tangan visual peserta, bukan verifikasi identitas atau tanda tangan digital tersertifikasi. Untuk penerbitan resmi anti-pemalsuan, tambahkan verifikasi server, ID sertifikat publik, dan halaman verifikasi QR.
 
-## CODEX AI Agent — Deploy, Redeploy, dan Rename
+## CODEX V5.3 — DEPLOYMENT CENTER
 
-Pada panel **AI Agent → Publish**, pilih platform (Netlify/Vercel) dan perintah:
+Menu AI Agent diganti dengan halaman **DEPLOYMENT**. Pilih Vercel atau Netlify, unggah ZIP atau folder website, pantau progres upload, dan lihat riwayat deployment akun. Tekan lama item riwayat sekitar 2 detik (atau klik kanan pada desktop) untuk membuka Redeploy, Environment Secret & Keys, dan Rename Project.
 
-- **Publish baru**: membuat site/project baru dan mengunggah file hasil AI Agent.
-- **Redeploy project**: mengunggah versi website terbaru ke project yang sudah ada. Untuk Netlify masukkan Site ID; untuk Vercel masukkan Project ID.
-- **Rename project/site**: mengubah nama site Netlify atau project Vercel. Masukkan ID project yang sudah ada dan nama baru.
+### Environment Variables wajib untuk Deployment
 
-### Cara membuat access token
+Atur pada Vercel Project Settings → Environment Variables atau Netlify Site configuration → Environment variables:
 
-**Netlify**
-1. Login ke https://app.netlify.com/ .
-2. Buka avatar/profile → **User settings**.
-3. Pilih **Applications** → **Personal access tokens**.
-4. Buat token baru, beri nama misalnya `CODEX AI Agent`, lalu salin token saat ditampilkan.
-5. Untuk Site ID: buka site di Netlify → **Project configuration** → **General**; cari bagian Site details / Site ID (atau lihat informasi site di dashboard).
+- `FIREBASE_SERVICE_ACCOUNT` — JSON service account Firebase Admin SDK dalam satu baris. Buat dari Firebase Console → Project settings → Service accounts → Generate new private key. Simpan hanya di server.
+- `VERCEL_TOKEN` — token akses Vercel untuk akun/project pemilik deployment.
+- `NETLIFY_TOKEN` — personal access token Netlify.
+- `NETLIFY_ACCOUNT_ID` — account ID Netlify untuk API environment variables.
+- `DEPLOYMENT_PRO_KEYS` — daftar key Pro dipisahkan koma. Jangan masukkan ke file frontend.
+- `ALLOWED_ORIGIN` — domain website produksi yang diizinkan.
 
-**Vercel**
-1. Login ke https://vercel.com/ .
-2. Buka https://vercel.com/account/settings/tokens .
-3. Buat token baru, beri nama `CODEX AI Agent`, pilih masa berlaku dan scope/team yang sesuai, lalu salin token.
-4. Untuk Project ID: buka project Vercel → **Settings** → **General** → **Project ID**.
+Paket server menggunakan `firebase-admin` untuk memverifikasi Firebase ID token, menyimpan kuota dan riwayat per UID di Firestore, mengunci verifikasi Pro setelah dua key salah selama 12 jam, serta menyimpan status Pro. Kuota normal 10 deployment/hari dan Pro 100 deployment/hari (reset mengikuti tanggal Jakarta). Setelah mengatur Environment Variables, lakukan redeploy website.
 
-### Keamanan
+### Catatan batas dan keamanan
 
-- Token dimasukkan hanya saat melakukan aksi dan kolom token dikosongkan setelah request.
-- Jangan menaruh token di source code, prompt AI, GitHub, screenshot, atau membagikannya kepada siapa pun.
-- Gunakan token dengan akses minimum yang diperlukan dan hapus/revoke token jika tidak lagi digunakan.
-- Redeploy mengunggah ulang file project saat ini; pastikan AI Agent sudah menghasilkan versi terbaru sebelum menekan Redeploy.
-- Rename hanya mengganti nama site/project pada platform; URL/domain dapat berubah sesuai aturan platform dan domain kustom perlu diperiksa kembali.
-
+- Token Vercel/Netlify dan key Pro hanya dibaca oleh fungsi server. Jangan taruh token di HTML, JavaScript publik, atau repository.
+- Deployment memerlukan pengguna login. Riwayat disimpan per akun Firebase.
+- Endpoint serverless ini membatasi project upload hingga 3 MB untuk menjaga request tetap di bawah batas payload fungsi Vercel/Netlify. Batas ini dapat ditingkatkan dengan arsitektur upload langsung ke object storage.
+- Persentase 1–94% mengikuti byte yang terkirim ke server; 100% berarti provider menerima deployment, bukan jaminan build provider telah selesai.
+- Redeploy meminta ZIP/folder dipilih ulang; riwayat hanya menyimpan metadata project dan URL, bukan salinan source project.
+- Secret Vercel/Netlify disimpan melalui API provider. Netlify memerlukan `NETLIFY_ACCOUNT_ID`.
+- DEPLOYMENT PRO berlaku setelah key cocok dan tersimpan pada akun Firebase. Dua percobaan salah mengaktifkan jeda verifikasi 12 jam.
 
 ## Vercel API compatibility patch
 - `api/ai.js` adapts the existing AI handler to Vercel Node Functions.
 - `api/builder.js` adapts the existing authenticated APK builder handler to Vercel Node Functions.
-- AI Teacher, AI Agent, AI Review, AI Exam, and diagnostic requests use `/api/ai`.
+- AI Teacher, AI Review, AI Exam, and diagnostic requests use `/api/ai`. Deployment uses the authenticated `/api/deployment` endpoint.
 - Create APK and APK download requests use `/api/builder`; the existing Cloudinary → GitHub Actions → GitHub Releases flow is retained.
 - `vercel.json` configures function duration up to 60 seconds, subject to the Vercel plan limits.
 - The frontend reports HTTP status and a short response preview when an API returns non-JSON, making future debugging clearer.
 - The global cyberpunk layer adds subtle scanlines, grid texture, neon cyan/purple accents, glitch heading animation, and responsive mobile styling. It respects reduced-motion preferences.
 
 
-## UI themes and AI Agent limits (update)
+## UI themes and Deployment
 - The interface now supports Liquid Glass, Cyberpunk Glitch, and Minimal Dark themes.
 - Open **◐ Tema** in the top bar to choose the theme, accent color, and glass transparency. Preferences are stored in the browser.
 - Sign-in, Create Your App, certificate, and deploy panels use centered dialogs with eased entrance/exit motion.
-- AI Agent generation is limited to 50 requests per account identity per browser per calendar day using local browser storage. This is a client-side limit, not tamper-proof server enforcement; a production-grade cross-device limit requires authenticated server-side quota storage.
+- Deployment quotas are enforced per Firebase account in Firestore: 10/day by default or 100/day after DEPLOYMENT PRO activation.
 - AI response time is optimized for short turnaround, but a strict 2–5 second guarantee cannot be enforced by the frontend because provider/model latency and generated project size vary.
