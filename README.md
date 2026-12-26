@@ -118,3 +118,14 @@ Token provider dan PRO key hanya dibaca server-side. Set `ALLOWED_ORIGIN` wajib 
 - Sign-in, Create Your App, certificate, and deploy panels use centered dialogs with eased entrance/exit motion.
 - Deployment quotas are enforced per Firebase account in Firestore: 10/day by default or 100/day after DEPLOYMENT PRO activation.
 - AI response time is optimized for short turnaround, but a strict 2–5 second guarantee cannot be enforced by the frontend because provider/model latency and generated project size vary.
+
+## Permanent Deployment URLs (V5.3 update)
+
+The Deployment backend now creates/uses a persistent provider project and stores its production URL in the account history:
+
+- Vercel: `https://<project-name>.vercel.app`
+- Netlify: `https://<project-name>.netlify.app`
+
+Vercel deployments are created with a persistent Vercel `projectId` and the requested project domain is attached to that project. Netlify uses the site's project slug as its `netlify.app` address. Status polling keeps the permanent project URL and does not replace it with a generated per-deployment URL. Renaming a project also updates the displayed permanent URL.
+
+Provider subdomains are globally unique. If the requested name/domain is already in use or reserved, Deployment reports a conflict and the project name must be changed; it will not silently show a random deployment URL instead.
