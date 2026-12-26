@@ -4,3 +4,21 @@
 
 [functions]
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/ai"
+  to = "/.netlify/functions/ai"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/builder"
+  to = "/.netlify/functions/builder"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/deployment"
+  to = "/.netlify/functions/deployment"
+  status = 200
+  force = true

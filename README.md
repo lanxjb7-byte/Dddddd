@@ -1,4 +1,4 @@
-# CODEX ACADEMY V2 — Vercel + Cyberpunk Glitch
+# CODEX ACADEMY V5.3 — Deployment Center + Cyberpunk Glass
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
@@ -8,12 +8,12 @@ Website belajar coding dengan Firebase Authentication, Firestore progress sync, 
 3. Tambahkan Environment Variables pada Project Settings → Environment Variables:
    - `OPENROUTER_API_KEY` = API key OpenRouter (server-side, jangan taruh di frontend).
    - `OPENROUTER_MODEL` = model OpenRouter yang tersedia (opsional, default `openrouter/free`).
-   - `SITE_URL` = `https://codex-academy-lixx.vercel.app`.
-   - `ALLOWED_ORIGIN` = `https://codex-academy-lixx.vercel.app` (harus sama persis dengan domain produksi).
-   - `FIREBASE_API_KEY` = Firebase Web API Key untuk verifikasi sesi pada builder.
+   - `SITE_URL` = `https://codexacademy.my.id`.
+   - `ALLOWED_ORIGIN` = `https://codexacademy.my.id` (harus sama persis dengan domain produksi).
+   - `FIREBASE_SERVICE_ACCOUNT` = service account JSON Firebase Admin SDK satu baris; dipakai server untuk memverifikasi sesi dan rate limit. Rahasiakan.
    - `GITHUB_TOKEN` = token GitHub dengan izin yang diperlukan untuk dispatch workflow dan membaca releases.
 4. Pilih environment Production (tambahkan Preview bila diperlukan), simpan, lalu redeploy.
-5. Endpoint Vercel tersedia di `/api/ai` dan `/api/builder`. File Netlify lama tetap disimpan sebagai kompatibilitas sumber, tetapi frontend Vercel memakai endpoint `/api/*`.
+5. Endpoint Vercel tersedia di `/api/ai`, `/api/builder`, dan `/api/deployment`. Netlify memakai path `/api/*` yang diarahkan ke Functions lewat `netlify.toml`.
 6. Jangan pernah menaruh token/API key di `public/`, HTML, JavaScript frontend, atau chat. Jangan kirim token rahasia ke siapa pun.
 
 ## 2. Firebase Authentication
@@ -29,7 +29,7 @@ Di Firebase Console project `codex-academy-com`:
 3. Buka tab Rules dan pasang isi file `firestore.rules`.
 4. Publish rules.
 
-Data progres privat disimpan di `users/{uid}` dan hanya pemilik akun yang dapat membacanya. Leaderboard memakai koleksi terpisah `publicLeaderboard/{uid}` yang hanya menyimpan nama tampilan, XP, dan level; koleksi ini dapat dibaca publik, tetapi setiap akun hanya dapat mengubah dokumennya sendiri.
+Data progres privat disimpan di `users/{uid}` dan hanya pemilik akun yang dapat membacanya. Leaderboard memakai koleksi terpisah `publicLeaderboard/{uid}` yang hanya menerima nama tampilan (maksimal 40 karakter), XP, level, dan timestamp; email serta field tambahan ditolak oleh Security Rules. Koleksi ini dapat dibaca publik, tetapi setiap akun hanya dapat mengubah dokumennya sendiri. Koleksi rate-limit, riwayat deployment, dan kepemilikan build hanya diakses backend Firebase Admin.
 
 ## 4. Firebase config
 Konfigurasi Web SDK sudah dipasang di `firebase.js`. Firebase web config bukan password. Keamanan data wajib ditegakkan melalui Authentication, Firestore Security Rules, dan App Check bila sudah siap.
@@ -38,8 +38,11 @@ Konfigurasi Web SDK sudah dipasang di `firebase.js`. Firebase web config bukan p
 - Progres tanpa login disimpan di localStorage perangkat.
 - Setelah login, progres disinkronkan ke Firestore.
 - Firebase Analytics aktif jika browser mendukungnya.
-- OpenRouter dipanggil melalui Netlify Function agar API key tidak terlihat di browser.
-- Untuk website publik, tambahkan rate limiting/kuota pada fungsi AI agar endpoint tidak disalahgunakan. CORS bukan pengganti autentikasi atau rate limit.
+- OpenRouter dipanggil melalui endpoint server agar API key tidak terlihat di browser. Fitur AI memerlukan sesi Firebase yang valid dan dibatasi per akun.
+- AI: batas 20 permintaan per menit per jenis action dan 120 permintaan per hari per akun.
+- APK Builder: batas 5 build per jam dan 20 build per hari per akun; polling status dan download juga dibatasi.
+- Deployment: batas 10 deployment per hari, atau 100 per hari setelah aktivasi PRO. Riwayat hanya bisa dibaca pemilik akun.
+- CORS bukan pengganti autentikasi atau rate limit.
 - Playground memakai iframe sandbox. Jangan menambahkan izin `allow-same-origin` untuk kode pengguna.
 - Sertifikat hasil ujian adalah sertifikat lokal yang dapat dicetak, bukan sertifikasi resmi.
 
@@ -67,36 +70,43 @@ Konfigurasi Web SDK sudah dipasang di `firebase.js`. Firebase web config bukan p
 
 ## CODEX V5.3 — DEPLOYMENT CENTER
 
-Menu AI Agent diganti dengan halaman **DEPLOYMENT**. Pilih Vercel atau Netlify, unggah ZIP atau folder website, pantau progres upload, dan lihat riwayat deployment akun. Tekan lama item riwayat sekitar 2 detik (atau klik kanan pada desktop) untuk membuka Redeploy, Environment Secret & Keys, dan Rename Project.
+Menu **AI Agent** pada versi lama sudah diganti menjadi **DEPLOYMENT**. Alurnya: tekan tombol DEPLOYMENT, pilih Vercel atau Netlify, tentukan nama project, lalu pilih **UPLOAD ZIP** atau **FOLDER FILES**. Riwayat disimpan per akun Firebase. Tahan nama project sekitar 2 detik atau tekan tombol `⋯` untuk membuka Redeploy, Environment Secrets & Keys, dan Rename Project.
 
-### Environment Variables wajib untuk Deployment
+### Environment Variables untuk Deployment
 
-Atur pada Vercel Project Settings → Environment Variables atau Netlify Site configuration → Environment variables:
+Atur pada server hosting CODEX (Vercel Project Settings → Environment Variables atau Netlify Site configuration → Environment variables):
 
-- `FIREBASE_SERVICE_ACCOUNT` — JSON service account Firebase Admin SDK dalam satu baris. Buat dari Firebase Console → Project settings → Service accounts → Generate new private key. Simpan hanya di server.
-- `VERCEL_TOKEN` — token akses Vercel untuk akun/project pemilik deployment.
+- `FIREBASE_SERVICE_ACCOUNT` — JSON service account Firebase Admin SDK dalam satu baris. Simpan hanya di server. Dipakai AI, APK Builder, dan Deployment.
+- `VERCEL_TOKEN` — access token Vercel yang memiliki akses ke project/team tujuan.
+- `VERCEL_TEAM_ID` — opsional; team ID bila project dikelola dalam Vercel Team.
 - `NETLIFY_TOKEN` — personal access token Netlify.
-- `NETLIFY_ACCOUNT_ID` — account ID Netlify untuk API environment variables.
-- `DEPLOYMENT_PRO_KEYS` — daftar key Pro dipisahkan koma. Jangan masukkan ke file frontend.
-- `ALLOWED_ORIGIN` — domain website produksi yang diizinkan.
+- `NETLIFY_ACCOUNT_ID` — Netlify account/team ID yang dipakai saat menambah environment variable khusus site.
+- `DEPLOYMENT_PRO_KEYS` — satu atau beberapa PRO key dipisahkan koma. Jangan simpan key ini di HTML, JavaScript publik, atau repository.
+- `ALLOWED_ORIGIN` — origin produksi yang diizinkan, misalnya `https://codexacademy.my.id`.
+- `ALLOWED_ORIGINS` — opsional, daftar origin tambahan dipisahkan koma untuk domain preview/alias yang memang dipercaya.
 
-Paket server menggunakan `firebase-admin` untuk memverifikasi Firebase ID token, menyimpan kuota dan riwayat per UID di Firestore, mengunci verifikasi Pro setelah dua key salah selama 12 jam, serta menyimpan status Pro. Kuota normal 10 deployment/hari dan Pro 100 deployment/hari (reset mengikuti tanggal Jakarta). Setelah mengatur Environment Variables, lakukan redeploy website.
+Endpoint `/api/deployment` memverifikasi Firebase ID token melalui Firebase Admin SDK, memeriksa origin yang diizinkan, menerapkan rate limit permintaan, dan menyimpan kuota/riwayat berdasarkan UID. Kuota reguler adalah 10 deployment per hari; akun yang berhasil mengaktifkan PRO mendapat 100 deployment per hari. Hari kuota mengikuti zona waktu Asia/Makassar. Dua key PRO yang salah mengunci percobaan aktivasi selama 12 jam; status lock disimpan di Firestore dan tidak dapat diubah oleh jam perangkat atau refresh browser.
 
-### Catatan batas dan keamanan
+### Batas upload dan arti progress
 
-- Token Vercel/Netlify dan key Pro hanya dibaca oleh fungsi server. Jangan taruh token di HTML, JavaScript publik, atau repository.
-- Deployment memerlukan pengguna login. Riwayat disimpan per akun Firebase.
-- Endpoint serverless ini membatasi project upload hingga 3 MB untuk menjaga request tetap di bawah batas payload fungsi Vercel/Netlify. Batas ini dapat ditingkatkan dengan arsitektur upload langsung ke object storage.
-- Persentase 1–94% mengikuti byte yang terkirim ke server; 100% berarti provider menerima deployment, bukan jaminan build provider telah selesai.
-- Redeploy meminta ZIP/folder dipilih ulang; riwayat hanya menyimpan metadata project dan URL, bukan salinan source project.
-- Secret Vercel/Netlify disimpan melalui API provider. Netlify memerlukan `NETLIFY_ACCOUNT_ID`.
-- DEPLOYMENT PRO berlaku setelah key cocok dan tersimpan pada akun Firebase. Dua percobaan salah mengaktifkan jeda verifikasi 12 jam.
+- Deployment langsung ini menayangkan **file statis yang sudah dibangun**, bukan menjalankan build Node/framework di server. Untuk Vite/React/Next static export, unggah hasil build; folder `dist`, `build`, `out`, atau `public` yang berisi `index.html` akan dipilih otomatis bila root ZIP/folder tidak memiliki `index.html`.
+- Maksimum source yang dikirim: **2,5 MB total**, **120 file**, ZIP terkompresi **12 MB**, dan request JSON maksimal sekitar **4 MB**. Batas ini sengaja dijaga di bawah batas default body Vercel Functions 4,5 MB; Netlify Functions buffered request/response default 6 MB (sekitar 4,5 MB untuk payload biner yang di-Base64). Untuk project lebih besar, arsitektur perlu dipindahkan ke object storage/direct upload.
+- File `.env`, `.env.*` (kecuali `.env.example`), `.git`, `.vercel`, `.netlify`, `node_modules`, dan beberapa nama private-key umum dilewati. Jangan unggah file rahasia.
+- Progress 1–100% menunjukkan byte request yang benar-benar terkirim ke endpoint CODEX. Setelah 100%, status build dipantau dari API provider; tidak dibuat-buat menjadi persentase build.
+- Redeploy meminta source ZIP/folder dipilih ulang. Riwayat menyimpan metadata, bukan arsip source project.
+- URL project Vercel/Netlify mengikuti aturan ketersediaan nama dari provider. Nama yang sudah dipakai orang lain harus diganti.
+- Environment secret dikirim server-side ke API provider. Setelah secret ditambahkan, jalankan Redeploy agar deployment baru menggunakan nilai tersebut.
+
+### Keamanan
+
+Token provider dan PRO key hanya dibaca server-side. Set `ALLOWED_ORIGIN` wajib sebelum endpoint digunakan; CORS bukan pengganti Firebase Authentication. File path divalidasi di browser dan server untuk menolak path traversal, duplikat, dan file rahasia yang dikenali. Endpoint mengembalikan error yang sudah disederhanakan dan tidak mengirim token kembali ke browser. Login dan pendaftaran tetap diproses Firebase Authentication; aktifkan proteksi email-enumeration, App Check, dan MFA bila tersedia. CODEX tidak memasang lockout 24 jam yang dipicu hanya oleh email target karena hal itu dapat dipakai orang lain untuk mengunci akun korban. Endpoint server menggunakan verifikasi ID token, batas permintaan per UID, dan error login generik. Tidak ada sistem yang dapat dijamin 100% aman; batasi akses token provider sesuai kebutuhan dan aktifkan MFA pada akun hosting/Firebase bila tersedia.
 
 ## Vercel API compatibility patch
 - `api/ai.js` adapts the existing AI handler to Vercel Node Functions.
 - `api/builder.js` adapts the existing authenticated APK builder handler to Vercel Node Functions.
-- AI Teacher, AI Review, AI Exam, and diagnostic requests use `/api/ai`. Deployment uses the authenticated `/api/deployment` endpoint.
-- Create APK and APK download requests use `/api/builder`; the existing Cloudinary → GitHub Actions → GitHub Releases flow is retained.
+- AI Teacher, AI Review, AI Exam, and diagnostic requests use authenticated `/api/ai`.
+- Deployment uses authenticated `/api/deployment` for Vercel and Netlify.
+- Create APK, status, and download requests use authenticated `/api/builder`; the existing Cloudinary → GitHub Actions → GitHub Releases flow is retained.
 - `vercel.json` configures function duration up to 60 seconds, subject to the Vercel plan limits.
 - The frontend reports HTTP status and a short response preview when an API returns non-JSON, making future debugging clearer.
 - The global cyberpunk layer adds subtle scanlines, grid texture, neon cyan/purple accents, glitch heading animation, and responsive mobile styling. It respects reduced-motion preferences.

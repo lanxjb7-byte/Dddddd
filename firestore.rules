@@ -2,15 +2,33 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId} {
-      // Private account progress: only its owner can read/write.
+      // Private progress and account profile: only the owner can read/write.
       allow read, create, update: if request.auth != null && request.auth.uid == userId;
       allow delete: if false;
     }
+
     match /publicLeaderboard/{userId} {
-      // Public leaderboard exposes only displayName, XP, and level.
+      function validPublicProfile() {
+        return request.resource.data.keys().hasOnly(['displayName', 'xp', 'level', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['displayName', 'xp', 'level', 'updatedAt'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 40
+          && request.resource.data.xp is int
+          && request.resource.data.xp >= 0
+          && request.resource.data.level is int
+          && request.resource.data.level >= 1
+          && request.resource.data.updatedAt is timestamp;
+      }
+
+      // Public profile deliberately excludes email and private learning history.
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && validPublicProfile();
       allow delete: if false;
     }
+
+    // All other collections (including server-only rate limits and deployment data)
+    // remain inaccessible to client SDKs. Firebase Admin SDK bypasses these rules.
   }
 }
