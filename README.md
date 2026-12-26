@@ -1,4 +1,4 @@
-# CODEX ACADEMY V5.5 — Deployment Center + Cyberpunk Glass
+# CODEX ACADEMY V5.6.0 — CREATE WEBSITE PRO
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
@@ -81,7 +81,8 @@ Atur pada server hosting CODEX (Vercel Project Settings → Environment Variable
 - `VERCEL_TEAM_ID` — opsional; team ID bila project dikelola dalam Vercel Team.
 - `NETLIFY_TOKEN` — personal access token Netlify.
 - `NETLIFY_ACCOUNT_ID` — Netlify account/team ID yang dipakai saat menambah environment variable khusus site.
-- `DEPLOYMENT_PRO_KEYS` — satu atau beberapa PRO key dipisahkan koma. Jangan simpan key ini di HTML, JavaScript publik, atau repository.
+- `DEPLOYMENT_PRO_KEYS` — key PRO untuk DEPLOYMENT sesuai handler yang digunakan. Jangan simpan di HTML, JavaScript publik, atau repository.
+- `CREATE_WEBSITE_PRO_KEYS` — key CREATE WEBSITE PRO; dapat berisi beberapa key dipisahkan koma atau baris baru. Tambahkan melalui Vercel Project → Settings → Environment Variables. Jangan masukkan key ke source code atau commit Git.
 - `ALLOWED_ORIGIN` — origin produksi yang diizinkan, misalnya `https://codexacademy.my.id`.
 - `ALLOWED_ORIGINS` — opsional, daftar origin tambahan dipisahkan koma untuk domain preview/alias yang memang dipercaya.
 
@@ -151,3 +152,23 @@ Menu Workspace kini menyediakan **CREATE WEBSITE** di bawah APK Builder. Visual 
 - Deployment request JSON must be an object; oversized PRO keys are rejected.
 - Vercel and Netlify response headers include MIME sniffing, framing, referrer, permissions, and basic HSTS protections.
 - These measures are defense-in-depth, not a guarantee against DDoS, account takeover, or every attack. Keep provider tokens server-side and enable hosting-level traffic protection and Firebase App Check where configured.
+
+
+## CREATE WEBSITE PRO — V5.6.0
+
+- Tombol CREATE WEB PRO tersedia di kiri atas halaman CREATE WEBSITE.
+- Verifikasi menggunakan Firebase ID token dan server-side secret `CREATE_WEBSITE_PRO_KEYS`.
+- Entitlement disimpan pada dokumen deployment user di Firestore Admin-side (`websiteProEnabled`); key asli tidak disimpan.
+- Dua key salah mengunci verifikasi selama 12 jam. Timestamp lock disimpan di Firestore dan diperiksa ulang oleh server, sehingga refresh atau manipulasi jam browser tidak menghapus lock.
+- PRO menghapus batas 100 blok dan batas duplikasi blok pada editor.
+- Batas file dan ukuran yang dibutuhkan endpoint DEPLOYMENT tetap berlaku: maksimum 114 aset, 120 file total, dan 2,5 MB source. Ini menjaga ZIP tetap kompatibel dengan serverless upload saat ini; belum berarti ukuran/file deployment tidak terbatas.
+
+### Menyiapkan CREATE_WEBSITE_PRO_KEYS di Vercel
+
+1. Buka Vercel Dashboard → project CODEX → Settings → Environment Variables.
+2. Buat variable bernama `CREATE_WEBSITE_PRO_KEYS`.
+3. Masukkan key rahasia yang ingin kamu bagikan; beberapa key dapat dipisahkan dengan koma atau baris baru.
+4. Pilih environment Production (tambahkan Preview/Development hanya bila memang dibutuhkan).
+5. Save, lalu lakukan redeploy CODEX agar Function membaca secret terbaru.
+
+Jangan pernah menaruh nilai key di `public/`, HTML, JavaScript client, atau repository Git. Jika key pernah terekspos, ganti nilainya di Vercel dan redeploy.
