@@ -373,6 +373,96 @@ exports.handler = async event => {
     const userRef = db.collection("deploymentUsers").doc(uid);
     const usageRef = db.collection("deploymentUsage").doc(`${uid}_${dayKey()}`);
 
+    // CREATE WEBSITE PRO uses its own entitlement and lockout fields; it is
+    // deliberately separate from DEPLOYMENT PRO. The key is only read server-side.
+    if (action === "website_pro_status") {
+      await enforceRateLimit(db, uid, "website_pro_status", 30);
+      const snap = await userRef.get();
+      const state = snap.exists ? snap.data() : {};
+      const lockedUntilMs = state.websiteProLockedUntil?.toMillis?.() || 0;
+      return response(200, {
+        success: true,
+        enabled: state.websiteProEnabled === true,
+        lockedUntilMs: lockedUntilMs > Date.now() ? lockedUntilMs : 0
+      }, origin);
+    }
+
+    if (action === "website_pro_verify") {
+      await enforceRateLimit(db, uid, "website_pro_verify", 6);
+      const configuredKeys = String(process.env.CREATE_WEBSITE_PRO_KEYS || "")
+        .split(/[\n,]/).map(value => value.trim()).filter(Boolean);
+      if (!configuredKeys.length) {
+        throw httpError(503, "CREATE_WEBSITE_PRO_KEYS belum dikonfigurasi di Vercel Environment Variables.");
+      }
+
+      const supplied = String(body.key || "");
+      if (!supplied || supplied.length > 256) {
+        throw httpError(400, "PRO key wajib diisi dan maksimal 256 karakter.");
+      }
+
+      const suppliedHash = crypto.createHash("sha256").update(supplied, "utf8").digest();
+      let valid = false;
+      for (const candidate of configuredKeys) {
+        const candidateHash = crypto.createHash("sha256").update(candidate, "utf8").digest();
+        // All digests are fixed size; do not early-return on the first match.
+        if (crypto.timingSafeEqual(candidateHash, suppliedHash)) valid = true;
+      }
+
+      let outcome = null;
+      const now = Date.now();
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(userRef);
+        const state = snap.exists ? snap.data() : {};
+        if (state.websiteProEnabled === true) {
+          outcome = { type: "success", alreadyEnabled: true };
+          return;
+        }
+        const lockedUntilMs = state.websiteProLockedUntil?.toMillis?.() || 0;
+        if (lockedUntilMs > now) {
+          outcome = { type: "locked", lockedUntilMs };
+          return;
+        }
+        if (valid) {
+          tx.set(userRef, {
+            websiteProEnabled: true,
+            websiteProActivatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            websiteProAttempts: 0,
+            websiteProLockedUntil: null
+          }, { merge: true });
+          outcome = { type: "success", alreadyEnabled: false };
+          return;
+        }
+
+        const attempts = (Number(state.websiteProAttempts) || 0) + 1;
+        const locked = attempts >= 2;
+        const nextLockedUntil = locked ? now + 12 * 60 * 60 * 1000 : 0;
+        tx.set(userRef, {
+          websiteProAttempts: locked ? 0 : attempts,
+          websiteProLockedUntil: locked
+            ? admin.firestore.Timestamp.fromMillis(nextLockedUntil)
+            : null
+        }, { merge: true });
+        outcome = locked
+          ? { type: "locked", lockedUntilMs: nextLockedUntil, secondFailure: true }
+          : { type: "wrong", attemptsRemaining: 1 };
+      });
+
+      if (outcome?.type === "success") {
+        return response(200, {
+          success: true, enabled: true,
+          message: outcome.alreadyEnabled ? "CREATE WEBSITE PRO sudah aktif." : "CREATE WEBSITE PRO berhasil diaktifkan."
+        }, origin);
+      }
+      if (outcome?.type === "locked") {
+        const remainingMs = Math.max(0, outcome.lockedUntilMs - Date.now());
+        const hours = Math.ceil(remainingMs / (60 * 60 * 1000));
+        throw httpError(429, outcome.secondFailure
+          ? "Dua percobaan key salah. CREATE WEBSITE PRO dikunci selama 12 jam di server."
+          : `Verifikasi CREATE WEBSITE PRO dikunci. Coba lagi sekitar ${hours} jam lagi.`);
+      }
+      throw httpError(401, "PRO key salah. Sisa percobaan: 1.");
+    }
+
     if (action === "pro_verify") {
       await enforceRateLimit(db, uid, "pro_verify", 4);
       const snap = await userRef.get();
