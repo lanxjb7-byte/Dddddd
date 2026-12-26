@@ -48,6 +48,23 @@ function response(statusCode, data, origin) {
   };
 }
 
+
+async function providerFetch(url, options = {}) {
+  const controller = new AbortController();
+  const timeoutMs = 20000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await globalThis.fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw httpError(504, "Permintaan ke provider melewati batas waktu 20 detik. Coba lagi.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function cleanName(value) {
   return String(value || "codex-project").toLowerCase()
     .replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-")
@@ -160,7 +177,7 @@ async function ensureVercelProjectDomain({ projectId, name, token, teamQuery }) 
   const headers = { Authorization: `Bearer ${token}` };
 
   // Check first so redeploys and status refreshes do not repeatedly add the same domain.
-  const current = await fetch(projectPath, { headers });
+  const current = await providerFetch(projectPath, { headers });
   if (current.ok) {
     const currentData = await current.json().catch(() => ({}));
     if ((!currentData.projectId || currentData.projectId === projectId) && currentData.verified !== false) return domain;
@@ -170,7 +187,7 @@ async function ensureVercelProjectDomain({ projectId, name, token, teamQuery }) 
   }
 
   const addEndpoint = `https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/domains${teamQuery}`;
-  const added = await fetch(addEndpoint, {
+  const added = await providerFetch(addEndpoint, {
     method: "POST",
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ name: domain })
@@ -182,7 +199,7 @@ async function ensureVercelProjectDomain({ projectId, name, token, teamQuery }) 
   }
 
   // A conflict can mean the domain was already attached to this same project.
-  const verifyExisting = await fetch(projectPath, { headers });
+  const verifyExisting = await providerFetch(projectPath, { headers });
   if (verifyExisting.ok) {
     const existingData = await verifyExisting.json().catch(() => ({}));
     if ((!existingData.projectId || existingData.projectId === projectId) && existingData.verified !== false) return domain;
@@ -195,7 +212,7 @@ async function ensureVercelProjectDomain({ projectId, name, token, teamQuery }) 
 async function deleteVercelProject({ projectId, token, teamQuery }) {
   if (!projectId) return;
   try {
-    await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${teamQuery}`, {
+    await providerFetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${teamQuery}`, {
       method: "DELETE", headers: { Authorization: `Bearer ${token}` }
     });
   } catch (error) {
@@ -206,13 +223,13 @@ async function deleteVercelProject({ projectId, token, teamQuery }) {
 async function deployToNetlify({ files, name, operation, targetId, token }) {
   let site = null;
   if (operation === "redeploy") {
-    const get = await fetch(`https://api.netlify.com/api/v1/sites/${encodeURIComponent(targetId)}`, {
+    const get = await providerFetch(`https://api.netlify.com/api/v1/sites/${encodeURIComponent(targetId)}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     site = await get.json().catch(() => ({}));
     if (!get.ok) throw httpError(get.status, site.message || "Site Netlify tidak ditemukan.");
   } else {
-    const create = await fetch("https://api.netlify.com/api/v1/sites", {
+    const create = await providerFetch("https://api.netlify.com/api/v1/sites", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ name })
@@ -229,7 +246,7 @@ async function deployToNetlify({ files, name, operation, targetId, token }) {
   const zipBuffer = await zip.generateAsync({
     type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 5 }
   });
-  const deploy = await fetch(`https://api.netlify.com/api/v1/sites/${encodeURIComponent(site.id)}/deploys`, {
+  const deploy = await providerFetch(`https://api.netlify.com/api/v1/sites/${encodeURIComponent(site.id)}/deploys`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/zip" },
     body: zipBuffer
@@ -253,7 +270,7 @@ async function deployToVercel({ files, name, operation, targetId, token }) {
       const index = cursor++;
       const file = files[index];
       const digest = crypto.createHash("sha1").update(file.buffer).digest("hex");
-      const upload = await fetch(`https://api.vercel.com/v2/files${teamQuery}`, {
+      const upload = await providerFetch(`https://api.vercel.com/v2/files${teamQuery}`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -278,7 +295,7 @@ async function deployToVercel({ files, name, operation, targetId, token }) {
   let newlyCreatedProject = false;
 
   if (!projectId) {
-    const projectResponse = await fetch(`https://api.vercel.com/v11/projects${teamQuery}`, {
+    const projectResponse = await providerFetch(`https://api.vercel.com/v11/projects${teamQuery}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ name, framework: null, skipGitConnectDuringLink: true })
@@ -312,7 +329,7 @@ async function deployToVercel({ files, name, operation, targetId, token }) {
     target: "production",
     projectSettings: { framework: null }
   };
-  const create = await fetch(`https://api.vercel.com/v13/deployments${teamQuery}`, {
+  const create = await providerFetch(`https://api.vercel.com/v13/deployments${teamQuery}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -349,6 +366,9 @@ exports.handler = async event => {
     let body;
     try { body = JSON.parse(event.body || "{}"); }
     catch { throw httpError(400, "Format request tidak valid."); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      throw httpError(400, "Struktur request harus berupa objek JSON.");
+    }
     const action = String(body.action || "");
     const userRef = db.collection("deploymentUsers").doc(uid);
     const usageRef = db.collection("deploymentUsage").doc(`${uid}_${dayKey()}`);
@@ -364,6 +384,7 @@ exports.handler = async event => {
       const keys = String(process.env.DEPLOYMENT_PRO_KEYS || "").split(",").map(value => value.trim()).filter(Boolean);
       if (!keys.length) throw httpError(503, "DEPLOYMENT_PRO_KEYS belum dikonfigurasi di server.");
       const supplied = String(body.key || "");
+      if (supplied.length > 256) throw httpError(400, "PRO key terlalu panjang.");
       const suppliedHash = crypto.createHash("sha256").update(supplied).digest();
       const valid = keys.some(key => crypto.timingSafeEqual(
         crypto.createHash("sha256").update(key).digest(), suppliedHash
@@ -462,7 +483,7 @@ exports.handler = async event => {
       const endpoint = record.platform === "vercel"
         ? `https://api.vercel.com/v13/deployments/${encodeURIComponent(record.deployId)}${process.env.VERCEL_TEAM_ID ? `?teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID)}` : ""}`
         : `https://api.netlify.com/api/v1/deploys/${encodeURIComponent(record.deployId)}`;
-      const statusResponse = await fetch(endpoint, { headers: { Authorization: `Bearer ${providerToken}` } });
+      const statusResponse = await providerFetch(endpoint, { headers: { Authorization: `Bearer ${providerToken}` } });
       const statusData = await statusResponse.json().catch(() => ({}));
       if (!statusResponse.ok) throw httpError(statusResponse.status, statusData.message || statusData.error?.message || "Status provider tidak dapat dibaca.");
       const rawState = String(record.platform === "vercel" ? statusData.readyState || statusData.state : statusData.state || "building");
@@ -511,7 +532,7 @@ exports.handler = async event => {
         ? await ensureVercelProjectDomain({ projectId: id, name, token: providerToken, teamQuery })
         : "";
 
-      const update = await fetch(endpoint, {
+      const update = await providerFetch(endpoint, {
         method: "PATCH", headers: { Authorization: `Bearer ${providerToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ name })
       });
@@ -549,7 +570,7 @@ exports.handler = async event => {
         payload = [{ key, values: [{ value, context: "all" }], scopes: ["builds", "functions", "runtime"], is_secret: true }];
       }
       if (!providerToken || !(platform === "vercel" ? record.projectId : record.siteId)) throw httpError(400, "Project ID atau token provider tidak tersedia.");
-      const save = await fetch(endpoint, {
+      const save = await providerFetch(endpoint, {
         method: "POST", headers: { Authorization: `Bearer ${providerToken}`, "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
