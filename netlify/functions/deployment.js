@@ -307,7 +307,7 @@ async function deployToVercel({ files, name, operation, targetId, token }) {
 
   const payload = {
     name: projectName,
-    projectId,
+    project: projectId,
     files: uploaded,
     target: "production",
     projectSettings: { framework: null }
