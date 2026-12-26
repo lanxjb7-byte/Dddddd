@@ -129,3 +129,7 @@ The Deployment backend now creates/uses a persistent provider project and stores
 Vercel deployments are created with a persistent Vercel `projectId` and the requested project domain is attached to that project. Netlify uses the site's project slug as its `netlify.app` address. Status polling keeps the permanent project URL and does not replace it with a generated per-deployment URL. Renaming a project also updates the displayed permanent URL.
 
 Provider subdomains are globally unique. If the requested name/domain is already in use or reserved, Deployment reports a conflict and the project name must be changed; it will not silently show a random deployment URL instead.
+
+
+### CODEX V5.3.2 hotfix
+- Fixed Vercel deployment request schema: the Vercel Deployments API expects `project` (project identifier), not the unsupported `projectId` body property. Internal history still stores `projectId` for project management.
