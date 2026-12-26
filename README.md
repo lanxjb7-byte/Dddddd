@@ -1,4 +1,4 @@
-# CODEX ACADEMY V5.3 — Deployment Center + Cyberpunk Glass
+# CODEX ACADEMY V5.5 — Deployment Center + Cyberpunk Glass
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
@@ -133,3 +133,21 @@ Provider subdomains are globally unique. If the requested name/domain is already
 
 ### CODEX V5.3.2 hotfix
 - Fixed Vercel deployment request schema: the Vercel Deployments API expects `project` (project identifier), not the unsupported `projectId` body property. Internal history still stores `projectId` for project management.
+
+
+## CODEX V5.5.0 — CREATE WEBSITE VISUAL STUDIO
+
+Menu Workspace kini menyediakan **CREATE WEBSITE** di bawah APK Builder. Visual Studio mencakup:
+- Komponen drag-and-drop/tap: Navigation, Section, 2 Columns, Spacer, Divider, Hero, Heading, Paragraph, Quote, List, Image, Gradient Graphic, Stats, Card, Video Embed, Button, Link, Contact Form, File Download, Footer, serta Custom HTML/CSS/JavaScript.
+- Canvas desktop/mobile, pengaturan properti konten, tautan, warna, anchor ID, duplikasi, hapus, susun ulang, Undo, dan Redo.
+- Upload aset untuk gambar dan file pendukung.
+- Ekspor ZIP dengan `index.html`, `style.css`, `custom.css`, `script.js`, `custom.js`, `README.md`, dan folder `assets/` pada root arsip agar bisa dipilih di menu DEPLOYMENT.
+
+**Batas kompatibilitas DEPLOYMENT saat ini:** maksimal 120 file dan 2,5 MB total source. Builder membatasi 100 blok dan 114 aset agar ada ruang untuk file inti dan README. Form kontak hasil ekspor adalah demo front-end; hubungkan ke backend/layanan formulir agar pesan benar-benar terkirim. Custom JavaScript berjalan pada website hasil ekspor, bukan di editor. Hanya tambahkan kode yang kamu percaya.
+
+
+## Security hardening in V5.5.0
+- Provider API requests in the deployment function use a 20-second abort timeout.
+- Deployment request JSON must be an object; oversized PRO keys are rejected.
+- Vercel and Netlify response headers include MIME sniffing, framing, referrer, permissions, and basic HSTS protections.
+- These measures are defense-in-depth, not a guarantee against DDoS, account takeover, or every attack. Keep provider tokens server-side and enable hosting-level traffic protection and Firebase App Check where configured.
