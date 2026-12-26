@@ -5,7 +5,7 @@
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05050b">
-<title>CODEX ACADEMY — Cyberpunk Glass V5</title>
+<title>CODEX ACADEMY — Cyberpunk Glass V5.3</title>
 <link rel="preload" href="orbit.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="nexus.webp" as="image">
   <!-- CSS -->
   <link rel="stylesheet" href="/style.css">
@@ -31,17 +31,17 @@
       <button class="nav-item" data-view="exam"><i data-lucide="brain-circuit"></i> Ujian AI</button>
       <button class="nav-item" data-view="leaderboard"><i data-lucide="trophy"></i> Leaderboard</button>
       <button class="nav-item" data-view="certificate"><i data-lucide="award"></i> Sertifikat</button></details><details open><summary>Workspace <i data-lucide="chevron-down"></i></summary>
-      <button class="nav-item ai-agent-nav" data-view="agent"><i data-lucide="layers"></i> AI Agent</button><button class="nav-item" data-view="builder"><i data-lucide="smartphone"></i> APK Builder</button></details><div class="links">    <a class="readme-download-link" href="https://www.mediafire.com/file/1sldf0mq6bp5m42/README.txt/file" target="_blank" rel="noopener noreferrer" aria-label="Download readme.txt">Download readme.txt</a>  <a class="donate-codex-link" href="https://codex-donate.netlify.app" target="_blank" rel="noopener noreferrer">Donate Codex</a></div>
+      <button class="nav-item deployment-nav" data-view="deployment"><i data-lucide="cloud-upload"></i> DEPLOYMENT</button><button class="nav-item" data-view="builder"><i data-lucide="smartphone"></i> APK Builder</button></details><div class="links">    <a class="readme-download-link" href="https://www.mediafire.com/file/1sldf0mq6bp5m42/README.txt/file" target="_blank" rel="noopener noreferrer" aria-label="Download readme.txt">Download readme.txt</a>  <a class="donate-codex-link" href="https://codex-donate.netlify.app" target="_blank" rel="noopener noreferrer">Donate Codex</a></div>
       <div class="sidebar-bottom">
         <div class="mini-card"><div class="mini-icon">✦</div><b>Dev Lixx</b><p>Jangan lupa support Codex</p></div>
-        <div class="side-foot">CODEX ACADEMY <span>V5.0</span></div>
+        <div class="side-foot">CODEX ACADEMY <span>V5.3</span></div>
       </div>
 </dialog>
     <main class="main-content">
       <section class="view active" id="view-dashboard">
         <div class="dash-welcome">
           <div class="welcome-copy">
-<div class="eyebrow"><i></i> SYSTEM ONLINE <em></em> V5.0</div>
+<div class="eyebrow"><i></i> SYSTEM ONLINE <em></em> V5.3</div>
             <div class="welcome-title-row">
   <h1>Welcome to <span>CODEX ACADEMY</span></h1>
 </div>
@@ -147,21 +147,62 @@ console.log(`Halo dari ${nama}!`);</textarea></label>
         <div class="panel cert-overview"><div><div class="eyebrow">CERTIFICATE ELIGIBILITY</div><h3>Perjalanan belajarmu</h3><p class="muted">Sertifikat akan merangkum progres yang tercatat di akun/perangkat ini secara jujur.</p></div><div class="cert-metrics"><div><b id="certXp">0</b><small>XP</small></div><div><b id="certLessons">0</b><small>Materi selesai</small></div><div><b id="certBest">—</b><small>Nilai terbaik</small></div><div><b id="certLevel">1</b><small>Level</small></div></div><button class="btn btn-primary" id="startCertificate">✧ Buat Sertifikat PNG</button></div>
         <div class="panel cert-note"><b>Keaslian dan tanda tangan</b><p class="muted">Tanda tangan dibuat dengan goresan jari/stylus dan disematkan ke PNG. Ini adalah tanda tangan dekoratif/persetujuan peserta, bukan verifikasi identitas atau tanda tangan digital tersertifikasi.</p></div>
       </section>
-      <section class="view" id="view-agent">
-        <div class="page-heading"><div class="eyebrow">CODEX AUTONOMOUS WEB WORKSPACE</div><h1>AI Agent <span class="sparkle">⌁</span></h1><p class="subtext">Bangun dan kelola project website dengan AI. Mode ini khusus WEB, bukan APK.</p></div>
-        <div class="agent-layout">
-          <div class="panel agent-compose">
-            <div class="agent-status"><span class="live-dot">●</span> OPENROUTER CONNECTED VIA SERVER <span class="agent-model">MODEL: SERVER CONFIG</span></div>
-            <label for="agentPrompt">INSTRUKSI PROJECT</label>
-            <textarea id="agentPrompt" rows="8" maxlength="18000" placeholder="Contoh: Buat website toko digital modern dengan halaman produk, keranjang, checkout demo, responsive, dan tema cyberpunk..."></textarea>
-            <div class="agent-actions"><button class="btn btn-primary" id="runAgent">✦ Jalankan AI Agent</button><button class="btn btn-ghost" id="clearAgent">Bersihkan</button></div>
-            <div class="agent-hint">Instruksi panjang didukung hingga 18.000 karakter. Jangan masukkan password, API key, atau data rahasia.</div>
-          </div>
-          <div class="panel agent-output-panel"><div class="panel-top"><h3>AGENT OUTPUT</h3><span class="pill" id="agentState">STANDBY</span></div><div id="agentOutput" class="agent-output"><div class="empty-state"><div>⌁</div><h3>Siap membangun website</h3><p>Tulis kebutuhan project di panel sebelah, lalu jalankan AI Agent.</p></div></div>
-            <div class="agent-export"><button class="btn btn-ghost" id="exportAgentZip" disabled>↓ Export ZIP</button><button class="btn btn-ghost" id="publishAgent" disabled>↗ Publish</button></div>
+      <section class="view" id="view-deployment">
+        <div class="deployment-pro-row">
+          <button class="deployment-pro-button" id="deploymentProOpen" type="button">✦ DEPLOYMENT PRO <span id="deploymentPlanLabel">FREE</span></button>
+          <span class="deployment-quota" id="deploymentQuotaLabel">Login untuk melihat kuota</span>
+        </div>
+        <div class="page-heading deployment-heading"><div class="eyebrow">CODEX CLOUD WORKSPACE</div><h1>DEPLOYMENT <span class="sparkle">⌁</span></h1><p class="subtext">Upload project website dari ZIP atau folder, lalu deploy ke provider pilihanmu.</p></div>
+        <div class="deployment-landing" id="deploymentLanding">
+          <div class="deployment-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="deployment-landing-copy"><div class="eyebrow">READY TO GO LIVE?</div><h2>SHIP YOUR PROJECT</h2><p>Website kamu. File kamu. Deployment langsung.</p></div>
+          <button class="deployment-launch" id="deploymentStartBtn" type="button"><i data-lucide="cloud-upload"></i><span>DEPLOYMENT</span><small>START DEPLOY</small></button>
+        </div>
+        <div class="deployment-chooser hidden" id="deploymentChooser">
+          <div class="deployment-subhead"><button class="text-btn" id="deploymentBackLanding" type="button">← Kembali</button><span class="eyebrow">SELECT YOUR PROVIDER</span></div>
+          <h2>Pilih platform deployment</h2>
+          <div class="deployment-provider-grid">
+            <button class="deployment-provider-card vercel-provider" data-platform="vercel" type="button"><span class="provider-mark">▲</span><b>VERCEL</b><small>Deploy website ke Vercel</small><span class="provider-arrow">↗</span></button>
+            <button class="deployment-provider-card netlify-provider" data-platform="netlify" type="button"><span class="provider-mark">◆</span><b>NETLIFY</b><small>Deploy website ke Netlify</small><span class="provider-arrow">↗</span></button>
           </div>
         </div>
-        <div class="panel agent-publish-panel hidden" id="agentPublishPanel"><div class="panel-top"><h3>DEPLOY CONTROL</h3><button class="text-btn" id="closePublish">Tutup ×</button></div><p class="muted">Publish baru, redeploy ke project yang sudah ada, atau rename site/project. Token hanya dipakai untuk permintaan ini.</p><div class="publish-fields"><label>Platform<select id="publishPlatform"><option value="netlify">Netlify</option><option value="vercel">Vercel</option></select></label><label>Perintah<select id="publishOperation"><option value="publish">Publish baru</option><option value="redeploy">Redeploy project</option><option value="rename">Rename project/site</option></select></label><label>Access token<input id="publishToken" type="password" autocomplete="off" placeholder="Tempel token platform"></label><label>Nama project / nama baru<input id="publishName" maxlength="50" placeholder="codex-web-project"></label><label id="publishTargetWrap">Site ID / Project ID<input id="publishTargetId" autocomplete="off" placeholder="ID project yang sudah ada"></label></div><div class="agent-hint" id="publishHelp">Publish baru akan membuat project/site baru.</div><button class="btn btn-primary" id="confirmPublish">Publish website</button><div id="publishResult" class="agent-hint"></div></div>
+        <div class="deployment-upload-view hidden" id="deploymentUploadView">
+          <div class="deployment-subhead"><button class="text-btn" id="deploymentBackProviders" type="button">← Pilih provider lain</button><span class="deployment-provider-pill" id="deploymentProviderLabel">VERCEL</span></div>
+          <div class="deployment-upload-card">
+            <div class="eyebrow">UPLOAD YOUR PROJECT</div>
+            <h2>Upload Your Project</h2>
+            <p class="muted" id="deploymentUploadHelp">Pilih ZIP atau folder website dari penyimpanan perangkatmu.</p>
+            <label class="deployment-project-name" for="deploymentProjectName">PROJECT NAME<input id="deploymentProjectName" maxlength="50" placeholder="nama-project" autocomplete="off"></label>
+            <div class="deployment-source-grid">
+              <button class="deployment-source-button" id="deploymentChooseZip" type="button"><i data-lucide="file-archive"></i><b>UPLOAD ZIP</b><small>Pilih file .zip website</small></button>
+              <button class="deployment-source-button" id="deploymentChooseFolder" type="button"><i data-lucide="folder-up"></i><b>FOLDER FILES</b><small>Pilih folder project website</small></button>
+            </div>
+            <input id="deploymentZipInput" class="hidden" type="file" accept=".zip,application/zip">
+            <input id="deploymentFolderInput" class="hidden" type="file" webkitdirectory directory multiple>
+            <div class="deployment-file-note"><i data-lucide="shield-check"></i><span>File rahasia seperti .env, folder .git, dan node_modules tidak akan dikirim. Maksimum source 2,5 MB dan 120 file.</span></div>
+            <div class="deployment-progress-box hidden" id="deploymentProgressBox" aria-live="polite">
+              <div class="deployment-progress-line"><span id="deploymentProgressText">Menyiapkan file…</span><b id="deploymentProgressPercent">0%</b></div>
+              <div class="deployment-progress-track"><span id="deploymentProgressBar"></span></div>
+              <small id="deploymentProgressMeta">Persentase mengikuti byte upload ke server, bukan waktu build provider.</small>
+            </div>
+            <div class="deployment-result hidden" id="deploymentResult"></div>
+          </div>
+        </div>
+        <div class="deployment-history-wrap">
+          <div class="deployment-history-head"><div><div class="eyebrow">YOUR CLOUD PROJECTS</div><h2>Deployment History</h2></div><button class="text-btn" id="deploymentRefreshHistory" type="button">↻ Refresh</button></div>
+          <div id="deploymentHistory" class="deployment-history"><div class="empty-state"><div>⌁</div><h3>Belum ada deployment</h3><p>Project yang berhasil dikirim akan muncul di sini.</p></div></div>
+        </div>
+        <div class="deployment-pro-modal hidden" id="deploymentProModal" role="dialog" aria-modal="true" aria-labelledby="deploymentProTitle">
+          <div class="deployment-pro-backdrop" data-close-deployment-pro></div>
+          <form class="deployment-pro-dialog" id="deploymentProForm">
+            <button class="deployment-pro-close" type="button" data-close-deployment-pro aria-label="Tutup">×</button>
+            <div class="eyebrow">CODEX PREMIUM ACCESS</div><h2 id="deploymentProTitle">DEPLOYMENT PRO</h2>
+            <p>Masukkan PRO key untuk menaikkan kuota akun menjadi 100 deployment per hari.</p>
+            <label for="deploymentProKey">PRO KEY<input id="deploymentProKey" type="password" autocomplete="off" maxlength="200" placeholder="Masukkan PRO key" required></label>
+            <button class="btn btn-primary full" id="deploymentProSubmit" type="submit">AKTIFKAN PRO</button>
+            <small id="deploymentProMessage" role="status"></small>
+          </form>
+        </div>
       </section>
       <div class="repair-dock"><div class="repair-copy"><b>ADA MASALAH DI CODEX?</b><small>Jalankan pemeriksaan dan minta AI menganalisis kendala.</small></div><button class="repair-button" id="repairButton"><span>✧</span> Perbaiki Masalah</button></div>
       <div class="repair-overlay hidden" id="repairOverlay"><div class="repair-card"><button class="repair-close" id="closeRepair">×</button><div class="water-vessel"><div class="water-fill" id="repairWater"><div class="water-wave wave-a"></div><div class="water-wave wave-b"></div></div><div class="water-percent" id="repairPercent">0%</div></div><h3 id="repairTitle">CODEX SYSTEM REPAIR</h3><p id="repairMessage">Menyiapkan pemeriksaan...</p><div class="repair-track"><span id="repairTrackFill"></span></div><div id="repairResult" class="repair-result"></div></div></div>

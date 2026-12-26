@@ -62,7 +62,7 @@ async function saveProgress(){
   },{merge:true});
   // Separate public, minimal leaderboard profile; no email or lesson details exposed.
   await dbApi.setDoc(dbApi.doc(db,"publicLeaderboard",currentUser.uid),{
-   displayName:currentUser.displayName||"Coder", xp:state.xp,
+   displayName:(currentUser.displayName||"Coder").slice(0,40), xp:state.xp,
    level:level(), updatedAt:dbApi.serverTimestamp()
   },{merge:true});
   $("#syncStatus").textContent="● Cloud synced";$("#syncStatus").classList.add("online");
@@ -159,7 +159,7 @@ function runCode(){
 $("#runCode").addEventListener("click",()=>{runCode();showToast("Proses playground selesai.");});
 $("#resetCode").addEventListener("click",()=>{const lang=languageSelect.value;if(lang==="html")$("#htmlCode").value=languageSamples.html;else if(lang==="css")$("#cssCode").value=languageSamples.css;else if(lang==="javascript")$("#jsCode").value=languageSamples.javascript;else{const el=$("#singleCode");el.value=languageSamples[lang]||"";el.dataset.lang=lang;}runCode();showToast("Kode direset.");});
 showCodeMode();runCode();
-async function callAI(payload){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),55000);try{const response=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:controller.signal,cache:"no-store"});const raw=await response.text();let data;try{data=JSON.parse(raw);}catch{const preview=String(raw||"").replace(/\s+/g," ").slice(0,140);throw new Error(`API Vercel mengirim respons bukan JSON (HTTP ${response.status}). ${preview||"Respons kosong."}`);}if(!response.ok)throw new Error(data.error||`AI request gagal (HTTP ${response.status}).`);return data;}catch(e){if(e.name==="AbortError")throw new Error("AI terlalu lama merespons (55 detik). Coba lagi.");throw e;}finally{clearTimeout(timeout);}}
+async function callAI(payload){if(!currentUser){showToast("Login terlebih dahulu untuk memakai fitur AI.");openAuth();throw new Error("Login diperlukan untuk memakai fitur AI.");}const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),55000);try{const idToken=await currentUser.getIdToken();const response=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${idToken}`},body:JSON.stringify(payload),signal:controller.signal,cache:"no-store"});const raw=await response.text();let data;try{data=JSON.parse(raw);}catch{const preview=String(raw||"").replace(/\s+/g," ").slice(0,140);throw new Error(`API Vercel mengirim respons bukan JSON (HTTP ${response.status}). ${preview||"Respons kosong."}`);}if(!response.ok)throw new Error(data.error||`AI request gagal (HTTP ${response.status}).`);return data;}catch(e){if(e.name==="AbortError")throw new Error("AI terlalu lama merespons (55 detik). Coba lagi.");throw e;}finally{clearTimeout(timeout);}}
 function startThinking(element,label='AI berpikir'){
  const started=performance.now(),time=document.createElement('time');
  element.replaceChildren(label+' • ',time);element.classList.add('thinking');
@@ -315,7 +315,7 @@ if (!authApi) {
 }
 authApi?.onAuthStateChanged(auth,async user=>{
  currentUser=user;
- if(typeof updateAgentQuotaLabel==='function')updateAgentQuotaLabel();
+ if(typeof loadDeploymentHistory==='function')loadDeploymentHistory();
  if(user){
   $("#authOpen").classList.add("hidden");$("#userPill").classList.remove("hidden");$("#userEmail").textContent=user.displayName||user.email||"Coder";$("#userInitial").textContent=(user.displayName||user.email||"U").charAt(0).toUpperCase();
   await loadProgress(user);
@@ -631,65 +631,487 @@ createAppForm?.addEventListener('submit', async e => {
   }
 });
 
-// CODEX V2 AI AGENT — web projects only; existing APK builder flow remains untouched.
-let agentFiles = [];
-const agentOutput = document.querySelector('#agentOutput');
-const agentState = document.querySelector('#agentState');
-const runAgentButton = document.querySelector('#runAgent');
-function renderAgentFiles(files){
-  agentFiles = (Array.isArray(files)?files:[]).filter(f=>f&&typeof f.path==='string'&&typeof f.content==='string').map(f=>({path:f.path.replace(/^\/+|\.\.(?=\/)/g,''),content:f.content})).filter(f=>f.path&&!f.path.startsWith('../'));
-  if(!agentFiles.length) throw new Error('AI belum menghasilkan file project yang valid. Coba instruksi lebih spesifik.');
-  agentOutput.innerHTML = `<div class="review-topline"><div class="eyebrow">PROJECT GENERATED • ${agentFiles.length} FILES</div><span class="review-time">READY</span></div><div class="review-content"><h3>Project website berhasil disiapkan</h3><p>File project siap diekspor. Periksa daftar file sebelum publish.</p><ul>${agentFiles.map(f=>`<li><code>${escapeHtml(f.path)}</code> <small>(${f.content.length.toLocaleString('id-ID')} karakter)</small></li>`).join('')}</ul></div>`;
-  $('#exportAgentZip').disabled=false;$('#publishAgent').disabled=false;
+// CODEX DEPLOYMENT CENTER — authenticated uploads, provider-side secrets, and account history.
+const deploymentState = {
+  platform: "", history: [], pendingRedeployId: "", longPressTimer: null,
+  longPressTriggered: false, requestBusy: false
+};
+const deploymentEl = {
+  landing: $('#deploymentLanding'), chooser: $('#deploymentChooser'), upload: $('#deploymentUploadView'),
+  history: $('#deploymentHistory'), proModal: $('#deploymentProModal'), zip: $('#deploymentZipInput'),
+  folder: $('#deploymentFolderInput'), progressBox: $('#deploymentProgressBox'), result: $('#deploymentResult')
+};
+
+function deploymentSetProgress(percent, title, meta) {
+  const pct = Math.max(0, Math.min(100, Math.round(percent)));
+  deploymentEl.progressBox?.classList.remove('hidden');
+  $('#deploymentProgressPercent').textContent = `${pct}%`;
+  $('#deploymentProgressBar').style.width = `${pct}%`;
+  $('#deploymentProgressText').textContent = title;
+  $('#deploymentProgressMeta').textContent = meta || 'Persentase menunjukkan transfer file ke server.';
 }
-const AGENT_DAILY_LIMIT = 50;
-function agentQuotaKey(){const identity=currentUser?.uid||currentUser?.email||'guest';return `codex-agent-quota:${identity}:${new Date().toISOString().slice(0,10)}`;}
-function getAgentUsage(){return Math.min(AGENT_DAILY_LIMIT,Math.max(0,Number(localStorage.getItem(agentQuotaKey()))||0));}
-function updateAgentQuotaLabel(){let label=document.querySelector('#agentQuotaLabel');if(!label){label=document.createElement('div');label.id='agentQuotaLabel';label.className='agent-quota';runAgentButton?.insertAdjacentElement('afterend',label);}if(label)label.textContent=`Kuota AI Agent hari ini: ${getAgentUsage()}/${AGENT_DAILY_LIMIT} pesan`;}
-updateAgentQuotaLabel();
-runAgentButton?.addEventListener('click',async()=>{
- const prompt=$('#agentPrompt').value.trim();if(!prompt){showToast('Tulis instruksi website terlebih dahulu.');return;}
- if(getAgentUsage()>=AGENT_DAILY_LIMIT){showToast('Batas AI Agent 50 pesan hari ini sudah tercapai.');return;}
- localStorage.setItem(agentQuotaKey(),String(getAgentUsage()+1));updateAgentQuotaLabel();
- runAgentButton.disabled=true;runAgentButton.textContent='AI AGENT RUNNING…';agentState.textContent='WORKING';agentFiles=[];$('#exportAgentZip').disabled=true;$('#publishAgent').disabled=true;
- agentOutput.innerHTML='<div class="review-loading" id="agentThinking">⌁ CODEX AI sedang merancang struktur, menulis file, dan memeriksa hasil…</div>';
- const stop=startThinking($('#agentThinking'),'AI Agent bekerja');
- try{const data=await callAI({action:'agent',prompt});stop();renderAgentFiles(data.files);agentState.textContent='PROJECT READY';showToast('AI Agent selesai membuat project website.');}
- catch(err){stop();agentState.textContent='ERROR';agentOutput.innerHTML=`<div class="review-error"><b>AI Agent gagal</b><p>${escapeHtml(err.message)}</p></div>`;showToast(err.message);}
- finally{runAgentButton.disabled=false;runAgentButton.textContent='✦ Jalankan AI Agent';}
-});
-$('#clearAgent')?.addEventListener('click',()=>{$('#agentPrompt').value='';agentFiles=[];agentState.textContent='STANDBY';agentOutput.innerHTML='<div class="empty-state"><div>⌁</div><h3>Siap membangun website</h3><p>Tulis kebutuhan project, lalu jalankan AI Agent.</p></div>';$('#exportAgentZip').disabled=true;$('#publishAgent').disabled=true;});
-$('#exportAgentZip')?.addEventListener('click',async()=>{
- if(!agentFiles.length||!window.JSZip){showToast('Library ZIP belum tersedia.');return;}
- const zip=new JSZip();agentFiles.forEach(f=>zip.file(f.path,f.content));
- zip.file('CODEX-README.txt','Generated by CODEX AI Agent • Lixx × C?\nReview the files before production use.\n');
- const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:7}});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='CODEX-WEB-PROJECT.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);showToast('ZIP project berhasil dibuat.');
-});
-$('#publishAgent')?.addEventListener('click',()=>$('#agentPublishPanel').classList.remove('hidden'));
-$('#closePublish')?.addEventListener('click',()=>$('#agentPublishPanel').classList.add('hidden'));
-function updatePublishControls(){
- const op=$('#publishOperation').value,platform=$('#publishPlatform').value;
- $('#publishTargetWrap').classList.toggle('hidden',op==='publish');
- $('#publishHelp').textContent=op==='publish'?'Membuat site/project baru dan mengunggah website.':op==='redeploy'?(platform==='netlify'?'Masukkan Netlify Site ID untuk mengunggah versi website terbaru.':'Masukkan Vercel Project ID untuk membuat deployment baru pada project tersebut.'):(platform==='netlify'?'Masukkan Netlify Site ID. Nama site akan diubah.':'Masukkan Vercel Project ID. Nama project akan diubah.');
- $('#confirmPublish').textContent=op==='publish'?'Publish website':op==='redeploy'?'Redeploy website':'Rename project';
+
+function deploymentShowStage(stage) {
+  deploymentEl.landing?.classList.toggle('hidden', stage !== 'landing');
+  deploymentEl.chooser?.classList.toggle('hidden', stage !== 'chooser');
+  deploymentEl.upload?.classList.toggle('hidden', stage !== 'upload');
 }
-$('#publishOperation')?.addEventListener('change',updatePublishControls);
-$('#publishPlatform')?.addEventListener('change',updatePublishControls);
-updatePublishControls();
-$('#confirmPublish')?.addEventListener('click',async()=>{
- const token=$('#publishToken').value.trim(),platform=$('#publishPlatform').value,operation=$('#publishOperation').value,name=$('#publishName').value.trim()||'codex-web-project',targetId=$('#publishTargetId').value.trim(),result=$('#publishResult');
- if(!token){showToast('Masukkan access token platform.');return;}
- if(operation!=='publish'&&!targetId){showToast('Masukkan Site ID / Project ID.');return;}
- if(operation!=='rename'&&!agentFiles.length){showToast('Jalankan AI Agent dan buat project website terlebih dahulu.');return;}
- const btn=$('#confirmPublish');btn.disabled=true;btn.textContent=operation==='rename'?'RENAMING…':'DEPLOYING…';result.textContent='Menghubungi API '+platform+'…';
- try{const data=await callAI({action:'publish',platform,operation,token,name,targetId,files:operation==='rename'?[]:agentFiles});
-  const url=data.url?`<a href="${escapeHtml(data.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.url)}</a>`:'URL production belum tersedia.';
-  result.innerHTML=`<b>${operation==='rename'?'Rename berhasil.':operation==='redeploy'?'Redeploy berhasil.':'Publish berhasil.'}</b><br>${url}<br><small>Nama: ${escapeHtml(data.name||name)}${data.siteId?` • Site ID: ${escapeHtml(data.siteId)}`:''}${data.projectId?` • Project ID: ${escapeHtml(data.projectId)}`:''}</small>`;
-  showToast(operation==='rename'?'Nama project berhasil diubah.':'Deployment berhasil.');
- }catch(e){result.textContent='Gagal: '+e.message;showToast(e.message);}
- finally{btn.disabled=false;updatePublishControls();$('#publishToken').value='';}
+
+function deploymentRequireLogin() {
+  if (currentUser && authApi) return true;
+  showToast('Login terlebih dahulu untuk memakai Deployment.');
+  openAuth();
+  return false;
+}
+
+async function deploymentToken() {
+  if (!deploymentRequireLogin()) throw new Error('Login diperlukan.');
+  return currentUser.getIdToken();
+}
+
+async function deploymentApi(payload) {
+  const token = await deploymentToken();
+  const response = await fetch('/api/deployment', {
+    method: 'POST', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload)
+  });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); }
+  catch { throw new Error(`Deployment API mengirim respons tidak valid (HTTP ${response.status}).`); }
+  if (!response.ok) throw new Error(data.error || `Deployment gagal (HTTP ${response.status}).`);
+  return data;
+}
+
+function updateDeploymentQuota(data = {}) {
+  const label = $('#deploymentQuotaLabel');
+  const plan = $('#deploymentPlanLabel');
+  if (plan) plan.textContent = data.pro ? 'PRO ACTIVE' : 'FREE';
+  if (label && Number.isFinite(Number(data.limit))) {
+    label.textContent = `Kuota hari ini: ${Number(data.used) || 0}/${Number(data.limit)} deployment`;
+  } else if (label && !currentUser) label.textContent = 'Login untuk melihat kuota';
+}
+
+async function loadDeploymentHistory() {
+  if (!deploymentEl.history) return;
+  if (!currentUser || !authApi) {
+    deploymentEl.history.innerHTML = '<div class="empty-state"><div>⌁</div><h3>Login diperlukan</h3><p>Riwayat deployment disimpan secara privat per akun.</p></div>';
+    updateDeploymentQuota();
+    return;
+  }
+  deploymentEl.history.innerHTML = '<div class="empty-state"><div>◌</div><h3>Memuat riwayat…</h3></div>';
+  try {
+    const data = await deploymentApi({ action: 'history' });
+    deploymentState.history = Array.isArray(data.history) ? data.history : [];
+    updateDeploymentQuota(data);
+    renderDeploymentHistory();
+  } catch (error) {
+    deploymentEl.history.innerHTML = `<div class="empty-state"><h3>Riwayat belum dapat dimuat</h3><p>${escapeHtml(error.message)}</p></div>`;
+  }
+}
+
+function deploymentRecord(id) {
+  return deploymentState.history.find(item => item.id === id);
+}
+
+function renderDeploymentHistory() {
+  if (!deploymentState.history.length) {
+    deploymentEl.history.innerHTML = '<div class="empty-state"><div>⌁</div><h3>Belum ada deployment</h3><p>Mulai dari tombol DEPLOYMENT untuk mengunggah project pertama.</p></div>';
+    return;
+  }
+  deploymentEl.history.innerHTML = deploymentState.history.map(item => {
+    const id = escapeHtml(item.id || '');
+    const platform = escapeHtml(String(item.platform || '').toUpperCase());
+    const name = escapeHtml(item.name || 'codex-project');
+    const url = /^https:\/\//i.test(item.url || '') ? item.url : '';
+    const safeUrl = escapeHtml(url);
+    const status = escapeHtml(String(item.status || 'building').toUpperCase());
+    return `<article class="deployment-history-card" data-history-id="${id}">
+      <div class="deployment-history-main">
+        <div class="deployment-history-icon ${platform.toLowerCase()}">${platform === 'VERCEL' ? '▲' : '◆'}</div>
+        <div class="deployment-history-info"><b>${name}</b><span>${platform} · ${status}</span><small>${escapeHtml(item.createdAtLabel || 'Recently')}</small></div>
+        <div class="deployment-history-links">${url ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">OPEN WEBSITE ↗</a>` : '<span class="muted">URL menunggu provider</span>'}<button class="deployment-manage-button" type="button" data-manage-history="${id}" aria-label="Kelola project">⋯</button></div>
+      </div>
+      <div class="deployment-hold-hint">Tahan nama project sekitar 2 detik atau tekan ⋯ untuk mengelola</div>
+      <div class="deployment-history-actions hidden" id="deployment-actions-${id}"></div>
+    </article>`;
+  }).join('');
+  wireDeploymentLongPress();
+}
+
+function wireDeploymentLongPress() {
+  $$('.deployment-history-info b').forEach(title => {
+    title.addEventListener('pointerdown', () => {
+      const card = title.closest('[data-history-id]');
+      const id = card?.dataset.historyId;
+      deploymentState.longPressTriggered = false;
+      clearTimeout(deploymentState.longPressTimer);
+      deploymentState.longPressTimer = setTimeout(() => {
+        deploymentState.longPressTriggered = true;
+        showDeploymentActions(id);
+        showToast('Menu project dibuka.');
+      }, 1800);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => title.addEventListener(type, () => clearTimeout(deploymentState.longPressTimer)));
+    title.addEventListener('contextmenu', event => {
+      event.preventDefault();
+      const id = title.closest('[data-history-id]')?.dataset.historyId;
+      showDeploymentActions(id);
+    });
+  });
+}
+
+function showDeploymentActions(id) {
+  const card = deploymentEl.history.querySelector(`[data-history-id="${CSS.escape(id)}"]`);
+  const panel = card?.querySelector('.deployment-history-actions');
+  if (!card || !panel) return;
+  const record = deploymentRecord(id);
+  if (!record) return;
+  $$('.deployment-history-actions').forEach(other => { if (other !== panel) other.classList.add('hidden'); });
+  panel.classList.toggle('hidden');
+  if (panel.classList.contains('hidden')) return;
+  panel.innerHTML = `<div class="deployment-action-row">
+    <button type="button" data-deploy-action="redeploy" data-id="${escapeHtml(id)}">↻ Redeploy</button>
+    <button type="button" data-deploy-action="secret" data-id="${escapeHtml(id)}">⌘ Environment Secrets &amp; Keys</button>
+    <button type="button" data-deploy-action="rename" data-id="${escapeHtml(id)}">✎ Rename Project</button>
+  </div><div class="deployment-action-content" data-action-content></div>`;
+}
+
+function deploymentSafePath(path) {
+  const normalized = String(path || '').replace(/\\/g, '/');
+  if (!normalized || normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.includes('\0')) return null;
+  const parts = normalized.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..' || /[\x00-\x1f]/.test(part))) return null;
+  const lower = parts.map(part => part.toLowerCase());
+  if (lower.some(part => ['.git', '.vercel', '.netlify', 'node_modules', '.env'].includes(part))) return null;
+  if (lower.some(part => part.startsWith('.env.') && part !== '.env.example')) return null;
+  if (lower.some(part => ['id_rsa', 'id_ed25519', 'server.key', 'private.pem'].includes(part))) return null;
+  return parts.join('/');
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function chooseDeploymentOutputRoot(paths) {
+  if (paths.includes('index.html')) return '';
+  for (const folder of ['dist', 'build', 'out', 'public']) {
+    if (paths.includes(`${folder}/index.html`)) return folder;
+  }
+  return '';
+}
+
+async function readDeploymentFiles(file, mode) {
+  const records = [];
+  let totalBytes = 0;
+  let skippedSensitive = false;
+  let selectedOutputRoot = '';
+  const addRecord = (path, content, size) => {
+    const safePath = deploymentSafePath(path);
+    if (!safePath) { skippedSensitive = true; return; }
+    if (records.some(entry => entry.path.toLowerCase() === safePath.toLowerCase())) throw new Error(`Nama file duplikat: ${safePath}`);
+    totalBytes += size;
+    if (totalBytes > 2.5 * 1024 * 1024) throw new Error('Ukuran total source lebih dari 2,5 MB. Hapus file besar atau folder hasil build yang tidak diperlukan.');
+    records.push({ path: safePath, content });
+    if (records.length > 120) throw new Error('Project berisi lebih dari 120 file. Kurangi jumlah file lalu coba lagi.');
+  };
+
+  if (mode === 'zip') {
+    if (!window.JSZip) throw new Error('Library ZIP belum tersedia. Muat ulang halaman lalu coba lagi.');
+    if (file.size > 12 * 1024 * 1024) throw new Error('Ukuran ZIP terkompresi melebihi 12 MB. Pilih ZIP yang lebih kecil.');
+    const archive = await window.JSZip.loadAsync(file, { checkCRC32: true });
+    const entries = Object.entries(archive.files).filter(([, entry]) => !entry.dir);
+    if (!entries.length) throw new Error('ZIP kosong atau tidak berisi file website.');
+    if (entries.length > 150) throw new Error('ZIP berisi terlalu banyak file. Maksimal 120 file yang dikirim.');
+    const declaredSize = entries.reduce((sum, [, entry]) => sum + (Number(entry?._data?.uncompressedSize) || 0), 0);
+    if (declaredSize > 2.5 * 1024 * 1024) throw new Error('Ukuran hasil ekstrak ZIP melebihi 2,5 MB. ZIP ditolak untuk mencegah arsip membengkak.');
+    const firstSegments = new Set(entries.map(([path]) => path.split('/')[0]));
+    const stripRoot = firstSegments.size === 1 && entries.every(([path]) => path.includes('/')) ? [...firstSegments][0] : '';
+    const prepared = entries.map(([originalPath, entry]) => ({
+      path: stripRoot ? originalPath.slice(stripRoot.length + 1) : originalPath,
+      entry
+    })).filter(item => item.path && !item.path.startsWith('__MACOSX/') && item.path !== '.DS_Store');
+    selectedOutputRoot = chooseDeploymentOutputRoot(prepared.map(item => item.path));
+    for (const item of prepared) {
+      let path = item.path;
+      if (selectedOutputRoot) {
+        const prefix = `${selectedOutputRoot}/`;
+        if (!path.startsWith(prefix)) continue;
+        path = path.slice(prefix.length);
+      }
+      if (!deploymentSafePath(path)) { skippedSensitive = true; continue; }
+      const base64 = await item.entry.async('base64');
+      addRecord(path, base64, Math.ceil(base64.length * 3 / 4));
+    }
+  } else {
+    const selected = Array.from(file || []);
+    if (!selected.length) throw new Error('Folder tidak berisi file.');
+    if (selected.length > 150) throw new Error('Folder berisi terlalu banyak file. Maksimal 120 file yang dikirim.');
+    const rootName = (selected[0].webkitRelativePath || selected[0].name).split('/')[0];
+    const prepared = selected.map(entry => {
+      const relative = entry.webkitRelativePath || entry.name;
+      const path = relative.startsWith(`${rootName}/`) ? relative.slice(rootName.length + 1) : relative;
+      return { path, entry };
+    }).filter(item => item.path && !item.path.startsWith('__MACOSX/') && item.path !== '.DS_Store');
+    selectedOutputRoot = chooseDeploymentOutputRoot(prepared.map(item => item.path));
+    for (const item of prepared) {
+      let path = item.path;
+      if (selectedOutputRoot) {
+        const prefix = `${selectedOutputRoot}/`;
+        if (!path.startsWith(prefix)) continue;
+        path = path.slice(prefix.length);
+      }
+      if (!deploymentSafePath(path)) { skippedSensitive = true; continue; }
+      const buffer = await item.entry.arrayBuffer();
+      addRecord(path, arrayBufferToBase64(buffer), buffer.byteLength);
+    }
+  }
+  if (!records.length) throw new Error('Tidak ada file website yang bisa dikirim. Pastikan folder berisi file yang aman.');
+  return { files: records, totalBytes, skippedSensitive, selectedOutputRoot };
+}
+
+function xhrDeploymentUpload(payload, totalBytes) {
+  return deploymentToken().then(token => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/deployment');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.timeout = 58000;
+    xhr.upload.addEventListener('progress', event => {
+      if (!event.lengthComputable || !event.total) return;
+      const pct = Math.min(99, (event.loaded / event.total) * 100);
+      deploymentSetProgress(pct, 'Mengunggah project ke CODEX…', `${(event.loaded / 1048576).toFixed(2)} MB dari ${(event.total / 1048576).toFixed(2)} MB terkirim. Ukuran source: ${(totalBytes / 1048576).toFixed(2)} MB.`);
+    });
+    xhr.addEventListener('load', () => {
+      let data;
+      try { data = JSON.parse(xhr.responseText || '{}'); }
+      catch { reject(new Error(`Respons API tidak valid (HTTP ${xhr.status}).`)); return; }
+      if (xhr.status < 200 || xhr.status >= 300) { reject(new Error(data.error || `Deployment gagal (HTTP ${xhr.status}).`)); return; }
+      deploymentSetProgress(100, 'File berhasil diterima. Provider menyiapkan deployment…', '100% berarti transfer ke server selesai; build masih diproses oleh Vercel/Netlify.');
+      resolve(data);
+    });
+    xhr.addEventListener('error', () => reject(new Error('Koneksi upload terputus. Periksa internet dan coba lagi.')));
+    xhr.addEventListener('timeout', () => reject(new Error('Upload melewati batas waktu fungsi server. Kecilkan project lalu coba lagi.')));
+    xhr.addEventListener('abort', () => reject(new Error('Upload dibatalkan.')));
+    xhr.send(JSON.stringify(payload));
+  }));
+}
+
+async function pollDeploymentStatus(historyId, initialStatus) {
+  const initialReady = /^ready$/i.test(String(initialStatus || ''));
+  let lastStatus = { status: 'building' };
+  deploymentSetProgress(100, initialReady ? 'Memastikan domain production…' : 'Build berjalan di provider…', 'File sudah terkirim. Persentase upload selesai; waktu build ditentukan oleh Vercel/Netlify.');
+  for (let attempt = 0; attempt < 9; attempt++) {
+    if (!(attempt === 0 && initialReady)) await new Promise(resolve => setTimeout(resolve, 3500));
+    try {
+      const status = await deploymentApi({ action: 'status', historyId });
+      lastStatus = status;
+      if (status.status === 'ready') {
+        deploymentSetProgress(100, 'Deployment siap dan URL live tersedia.', 'Upload selesai • Provider build: READY');
+        return status;
+      }
+      if (status.status === 'error') throw new Error(`Provider melaporkan status ${status.providerStatus || 'ERROR'}. Periksa build log di provider.`);
+    } catch (error) {
+      if (/Provider melaporkan/.test(error.message)) throw error;
+      // A temporary status API error does not cancel a deployment already accepted by provider.
+    }
+  }
+  return lastStatus;
+}
+
+async function startDeploymentFromSelection(selected, mode) {
+  if (deploymentState.requestBusy || !selected || !deploymentRequireLogin()) return;
+  deploymentState.requestBusy = true;
+  const zipButton = $('#deploymentChooseZip');
+  const folderButton = $('#deploymentChooseFolder');
+  zipButton.disabled = folderButton.disabled = true;
+  deploymentEl.result.classList.add('hidden');
+  deploymentSetProgress(0, 'Membaca dan memeriksa file…', 'File .env, .git, node_modules, dan file private key dilewati untuk mencegah kebocoran.');
+  try {
+    const source = mode === 'zip' ? selected : selected;
+    const project = await readDeploymentFiles(source, mode);
+    const selectedName = $('#deploymentProjectName').value.trim();
+    let inferredName = mode === 'zip' ? selected.name.replace(/\.zip$/i, '') : ((selected[0]?.webkitRelativePath || selected[0]?.name || 'codex-project').split('/')[0]);
+    const name = (selectedName || inferredName || 'codex-project').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'codex-project';
+    $('#deploymentProjectName').value = name;
+    const operation = deploymentState.pendingRedeployId ? 'redeploy' : 'publish';
+    const historyId = deploymentState.pendingRedeployId;
+    const record = historyId ? deploymentRecord(historyId) : null;
+    const platform = record?.platform || deploymentState.platform;
+    if (!platform) throw new Error('Pilih provider deployment terlebih dahulu.');
+    deploymentSetProgress(1, 'Mengirim file ke server…', `${project.files.length} file • ${(project.totalBytes / 1048576).toFixed(2)} MB source.${project.selectedOutputRoot ? ` • Output: ${project.selectedOutputRoot}/` : ''}`);
+    deploymentEl.progressBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (project.skippedSensitive) showToast('Beberapa file private/terlarang dilewati demi keamanan.');
+    const result = await xhrDeploymentUpload({
+      action: 'deploy', platform, operation, name,
+      historyId: operation === 'redeploy' ? historyId : undefined,
+      files: project.files
+    }, project.totalBytes);
+    deploymentState.pendingRedeployId = '';
+    deploymentEl.result.classList.remove('hidden');
+    const safeUrl = /^https:\/\//i.test(result.url || '') ? result.url : '';
+    deploymentEl.result.innerHTML = `<b>Deployment diterima oleh ${escapeHtml(platform.toUpperCase())}.</b><span>${escapeHtml(result.name || name)}</span>${safeUrl ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(safeUrl)} ↗</a>` : '<small>URL sedang disiapkan oleh provider.</small>'}<small id="deploymentBuildNote">Memeriksa status build provider…</small>`;
+    showToast('File terkirim. Memeriksa status deployment…');
+    const status = await pollDeploymentStatus(result.historyId, result.status);
+    const resolvedUrl = status.url || result.url || '';
+    let resultLink = deploymentEl.result.querySelector('a');
+    if (resolvedUrl && /^https:\/\//i.test(resolvedUrl)) {
+      deploymentEl.result.querySelector('small:not(#deploymentBuildNote)')?.remove();
+      if (!resultLink) {
+        resultLink = document.createElement('a');
+        resultLink.target = '_blank';
+        resultLink.rel = 'noopener noreferrer';
+        deploymentEl.result.insertBefore(resultLink, $('#deploymentBuildNote'));
+      }
+      resultLink.href = resolvedUrl;
+      resultLink.textContent = `${resolvedUrl} ↗`;
+    }
+    const buildNote = $('#deploymentBuildNote');
+    if (buildNote) buildNote.textContent = status.status === 'ready' ? 'Build provider selesai. Website siap dibuka.' : 'Provider masih memproses build. Refresh riwayat beberapa saat lagi.';
+    await loadDeploymentHistory();
+    if (status.status === 'ready') showToast('Website berhasil live!');
+    else showToast('Deployment diterima. Build masih berjalan di provider.');
+  } catch (error) {
+    deploymentEl.result.classList.remove('hidden');
+    deploymentEl.result.innerHTML = `<b>Deployment belum berhasil</b><span>${escapeHtml(error.message)}</span>`;
+    showToast(error.message);
+  } finally {
+    deploymentState.requestBusy = false;
+    zipButton.disabled = folderButton.disabled = false;
+    deploymentState.pendingRedeployId = '';
+    deploymentState.longPressTriggered = false;
+    $('#deploymentZipInput').value = '';
+    $('#deploymentFolderInput').value = '';
+  }
+}
+
+function chooseDeploymentProvider(platform) {
+  if (!deploymentRequireLogin()) return;
+  deploymentState.platform = platform;
+  deploymentState.pendingRedeployId = '';
+  $('#deploymentProviderLabel').textContent = platform.toUpperCase();
+  $('#deploymentUploadHelp').textContent = `Project akan dikirim ke ${platform.toUpperCase()}. Token provider disimpan di server CODEX, bukan di browser.`;
+  $('#deploymentProjectName').value = '';
+  deploymentEl.result.classList.add('hidden');
+  deploymentEl.progressBox.classList.add('hidden');
+  deploymentShowStage('upload');
+}
+
+$('#deploymentStartBtn')?.addEventListener('click', () => {
+  if (!deploymentRequireLogin()) return;
+  deploymentShowStage('chooser');
 });
+$('#deploymentBackLanding')?.addEventListener('click', () => deploymentShowStage('landing'));
+$('#deploymentBackProviders')?.addEventListener('click', () => deploymentShowStage('chooser'));
+$$('.deployment-provider-card').forEach(button => button.addEventListener('click', () => chooseDeploymentProvider(button.dataset.platform)));
+$('#deploymentChooseZip')?.addEventListener('click', () => $('#deploymentZipInput').click());
+$('#deploymentChooseFolder')?.addEventListener('click', () => $('#deploymentFolderInput').click());
+$('#deploymentZipInput')?.addEventListener('change', event => {
+  const file = event.target.files?.[0];
+  if (file) startDeploymentFromSelection(file, 'zip');
+});
+$('#deploymentFolderInput')?.addEventListener('change', event => {
+  const files = event.target.files;
+  if (files?.length) startDeploymentFromSelection(files, 'folder');
+});
+$('#deploymentRefreshHistory')?.addEventListener('click', loadDeploymentHistory);
+
+$('#deploymentProOpen')?.addEventListener('click', () => {
+  if (!deploymentRequireLogin()) return;
+  $('#deploymentProKey').value = '';
+  $('#deploymentProMessage').textContent = '';
+  deploymentEl.proModal.classList.remove('hidden');
+});
+$$('[data-close-deployment-pro]').forEach(button => button.addEventListener('click', () => deploymentEl.proModal.classList.add('hidden')));
+$('#deploymentProForm')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('#deploymentProSubmit');
+  const message = $('#deploymentProMessage');
+  button.disabled = true;
+  message.textContent = 'Memverifikasi key di server…';
+  try {
+    const result = await deploymentApi({ action: 'pro_verify', key: $('#deploymentProKey').value });
+    message.textContent = result.message || 'DEPLOYMENT PRO aktif.';
+    showToast('DEPLOYMENT PRO aktif.');
+    await new Promise(resolve => setTimeout(resolve, 700));
+    location.reload();
+  } catch (error) {
+    message.textContent = error.message;
+    $('#deploymentProKey').value = '';
+  } finally { button.disabled = false; }
+});
+
+function deploymentActionPanel(id) {
+  return deploymentEl.history.querySelector(`[data-history-id="${CSS.escape(id)}"] [data-action-content]`);
+}
+
+deploymentEl.history?.addEventListener('click', async event => {
+  const manage = event.target.closest('[data-manage-history]');
+  if (manage) { showDeploymentActions(manage.dataset.manageHistory); return; }
+  const action = event.target.closest('[data-deploy-action]');
+  if (!action) return;
+  const id = action.dataset.id;
+  const record = deploymentRecord(id);
+  const panel = deploymentActionPanel(id);
+  if (!record || !panel) return;
+  const type = action.dataset.deployAction;
+  if (type === 'redeploy') {
+    deploymentShowStage('upload');
+    deploymentState.pendingRedeployId = id;
+    deploymentState.platform = record.platform;
+    $('#deploymentProviderLabel').textContent = record.platform.toUpperCase();
+    $('#deploymentProjectName').value = record.name || '';
+    deploymentEl.result.classList.add('hidden');
+    deploymentEl.progressBox.classList.add('hidden');
+    panel.innerHTML = `<div class="deployment-inline-actions"><b>Pilih source terbaru untuk redeploy ${escapeHtml(record.name)}.</b><button type="button" data-redeploy-pick="zip">UPLOAD ZIP</button><button type="button" data-redeploy-pick="folder">FOLDER FILES</button></div>`;
+  } else if (type === 'secret') {
+    panel.innerHTML = `<form class="deployment-inline-form" data-secret-form data-id="${escapeHtml(id)}"><b>Environment Secrets &amp; Keys</b><small>Value dikirim langsung ke API provider dan tidak disimpan di riwayat CODEX.</small><label>KEY<input name="key" maxlength="100" pattern="[A-Za-z_][A-Za-z0-9_]{0,99}" placeholder="PUBLIC_API_URL" required></label><label>VALUE<input name="value" type="password" maxlength="5000" autocomplete="off" placeholder="Secret value" required></label><button type="submit">SIMPAN SECRET</button><p class="deployment-inline-result" aria-live="polite"></p></form>`;
+  } else if (type === 'rename') {
+    panel.innerHTML = `<form class="deployment-inline-form" data-rename-form data-id="${escapeHtml(id)}"><b>Rename Project</b><label>NAMA BARU<input name="name" value="${escapeHtml(record.name || '')}" maxlength="50" required></label><button type="submit">SIMPAN NAMA</button><p class="deployment-inline-result" aria-live="polite"></p></form>`;
+  }
+});
+
+deploymentEl.history?.addEventListener('click', event => {
+  const pick = event.target.closest('[data-redeploy-pick]');
+  if (!pick) return;
+  if (pick.dataset.redeployPick === 'zip') $('#deploymentZipInput').click();
+  else $('#deploymentFolderInput').click();
+});
+
+deploymentEl.history?.addEventListener('submit', async event => {
+  const secretForm = event.target.closest('[data-secret-form]');
+  const renameForm = event.target.closest('[data-rename-form]');
+  if (!secretForm && !renameForm) return;
+  event.preventDefault();
+  const form = secretForm || renameForm;
+  const result = form.querySelector('.deployment-inline-result');
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const id = form.dataset.id;
+    if (secretForm) {
+      const key = form.elements.key.value.trim();
+      const value = form.elements.value.value;
+      const data = await deploymentApi({ action: 'secret', historyId: id, platform: deploymentRecord(id)?.platform, key, value });
+      form.elements.value.value = '';
+      result.textContent = data.message || 'Secret tersimpan. Jalankan redeploy agar digunakan.';
+    } else {
+      const data = await deploymentApi({ action: 'rename', historyId: id, platform: deploymentRecord(id)?.platform, name: form.elements.name.value.trim() });
+      result.textContent = `Nama project berubah menjadi ${data.name}.`;
+      await loadDeploymentHistory();
+    }
+  } catch (error) { result.textContent = error.message; }
+  finally { submit.disabled = false; }
+});
+
+loadDeploymentHistory();
 
 // Smooth liquid repair animation. The progress represents real AI scan/repair stages,
 // not a fake claim that every page issue was automatically fixed.
