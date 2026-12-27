@@ -389,13 +389,17 @@ exports.handler = async event => {
 
     if (action === "website_pro_verify") {
       await enforceRateLimit(db, uid, "website_pro_verify", 6);
-      const configuredKeys = String(process.env.CREATE_WEBSITE_PRO_KEYS || "")
-        .split(/[\n,]/).map(value => value.trim()).filter(Boolean);
+      const configuredRaw = String(process.env.CREATE_WEBSITE_PRO_KEYS || "").trim()
+        || String(process.env.CREATE_WEBSITE_PRO_KEY || "").trim();
+      const configuredKeys = configuredRaw
+        .split(/[,\r\n]+/).map(value => value.replace(/[\u200B-\u200D\uFEFF]/g, "").trim()).filter(Boolean);
       if (!configuredKeys.length) {
-        throw httpError(503, "CREATE_WEBSITE_PRO_KEYS belum dikonfigurasi di Vercel Environment Variables.");
+        throw httpError(503, "Secret CREATE_WEBSITE_PRO_KEYS (atau CREATE_WEBSITE_PRO_KEY) belum dikonfigurasi di Vercel Environment Variables.");
       }
 
-      const supplied = String(body.key || "");
+      const supplied = typeof body.key === "string"
+        ? body.key.replace(/[\u200B-\u200D\uFEFF]/g, "").trim()
+        : "";
       if (!supplied || supplied.length > 256) {
         throw httpError(400, "PRO key wajib diisi dan maksimal 256 karakter.");
       }
@@ -473,7 +477,7 @@ exports.handler = async event => {
       }
       const keys = String(process.env.DEPLOYMENT_PRO_KEYS || "").split(",").map(value => value.trim()).filter(Boolean);
       if (!keys.length) throw httpError(503, "DEPLOYMENT_PRO_KEYS belum dikonfigurasi di server.");
-      const supplied = String(body.key || "");
+      const supplied = typeof body.key === "string" ? body.key.trim() : "";
       if (supplied.length > 256) throw httpError(400, "PRO key terlalu panjang.");
       const suppliedHash = crypto.createHash("sha256").update(supplied).digest();
       const valid = keys.some(key => crypto.timingSafeEqual(
