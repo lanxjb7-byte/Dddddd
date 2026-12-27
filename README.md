@@ -1,4 +1,4 @@
-# CODEX ACADEMY V5.6.0 — CREATE WEBSITE PRO
+# CODEX ACADEMY V5.7.0 — CREATE WEBSITE PRO
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
@@ -154,7 +154,7 @@ Menu Workspace kini menyediakan **CREATE WEBSITE** di bawah APK Builder. Visual 
 - These measures are defense-in-depth, not a guarantee against DDoS, account takeover, or every attack. Keep provider tokens server-side and enable hosting-level traffic protection and Firebase App Check where configured.
 
 
-## CREATE WEBSITE PRO — V5.6.0
+## CREATE WEBSITE PRO — V5.7.0
 
 - Tombol CREATE WEB PRO tersedia di kiri atas halaman CREATE WEBSITE.
 - Verifikasi menggunakan Firebase ID token dan server-side secret `CREATE_WEBSITE_PRO_KEYS`.
@@ -166,9 +166,16 @@ Menu Workspace kini menyediakan **CREATE WEBSITE** di bawah APK Builder. Visual 
 ### Menyiapkan CREATE_WEBSITE_PRO_KEYS di Vercel
 
 1. Buka Vercel Dashboard → project CODEX → Settings → Environment Variables.
-2. Buat variable bernama `CREATE_WEBSITE_PRO_KEYS`.
-3. Masukkan key rahasia yang ingin kamu bagikan; beberapa key dapat dipisahkan dengan koma atau baris baru.
+2. Buat variable bernama `CREATE_WEBSITE_PRO_KEYS` (atau `CREATE_WEBSITE_PRO_KEY` untuk satu key).
+3. Masukkan nilai key rahasia tanpa tanda kutip; beberapa key dapat dipisahkan dengan koma atau baris baru. Key 31 karakter tetap diterima (batas input backend 256 karakter).
 4. Pilih environment Production (tambahkan Preview/Development hanya bila memang dibutuhkan).
 5. Save, lalu lakukan redeploy CODEX agar Function membaca secret terbaru.
 
 Jangan pernah menaruh nilai key di `public/`, HTML, JavaScript client, atau repository Git. Jika key pernah terekspos, ganti nilainya di Vercel dan redeploy.
+
+
+## CREATE WEBSITE V5.7.0
+- Canvas is a plain white free-position surface. Blocks can be dragged with mouse or touch, and resized from the corner handle.
+- Added Text Block with direct inline editing, text size, alignment, and color controls.
+- Export ZIP preserves each block position.
+- PRO key verification trims accidental whitespace and supports either CREATE_WEBSITE_PRO_KEYS or CREATE_WEBSITE_PRO_KEY in server environment variables. Never place the key in frontend source or Git.
