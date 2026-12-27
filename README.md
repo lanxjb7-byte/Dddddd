@@ -179,3 +179,12 @@ Jangan pernah menaruh nilai key di `public/`, HTML, JavaScript client, atau repo
 - Added Text Block with direct inline editing, text size, alignment, and color controls.
 - Export ZIP preserves each block position.
 - PRO key verification trims accidental whitespace and supports either CREATE_WEBSITE_PRO_KEYS or CREATE_WEBSITE_PRO_KEY in server environment variables. Never place the key in frontend source or Git.
+
+
+## CREATE WEBSITE V5.8.0 — Universal Block Editor
+- Semua jenis blok memiliki properti desain: bentuk (kotak, rounded, pill, lingkaran, oval, diamond, arch), warna latar/teks/border, ketebalan dan gaya border, radius, bayangan, padding, opacity, tipografi, posisi, dan ukuran.
+- Judul dan isi blok dapat diedit langsung pada canvas; properti yang sama juga tersedia pada panel Properties. Blok kode HTML/CSS/JavaScript tetap diedit melalui editor kode.
+- Image, Hero, dan Card dapat memilih gambar dari Assets, mengunggah gambar langsung dari perangkat, atau menggunakan URL gambar. Image menyediakan pilihan object-fit Cover/Contain.
+- File Download dapat memilih atau mengunggah file langsung ke blok dan menaruh file tersebut di folder assets/ saat ekspor.
+- Semua pengaturan tampilan dan posisi dibawa ke HTML/CSS hasil ekspor.
+- Batas DEPLOYMENT tetap maksimum 114 aset, 120 file total, dan 2,5 MB source pada backend saat ini.
