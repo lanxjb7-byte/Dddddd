@@ -1,4 +1,4 @@
-# CODEX ACADEMY V5.7.0 — CREATE WEBSITE PRO
+# CODEX ACADEMY V5.9.1 — WEBSITE COMMAND ENGINE + LIVE PREVIEW
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
@@ -13,7 +13,7 @@ Website belajar coding dengan Firebase Authentication, Firestore progress sync, 
    - `FIREBASE_SERVICE_ACCOUNT` = service account JSON Firebase Admin SDK satu baris; dipakai server untuk memverifikasi sesi dan rate limit. Rahasiakan.
    - `GITHUB_TOKEN` = token GitHub dengan izin yang diperlukan untuk dispatch workflow dan membaca releases.
 4. Pilih environment Production (tambahkan Preview bila diperlukan), simpan, lalu redeploy.
-5. Endpoint Vercel tersedia di `/api/ai`, `/api/builder`, dan `/api/deployment`. Netlify memakai path `/api/*` yang diarahkan ke Functions lewat `netlify.toml`.
+5. Endpoint Vercel tersedia di `/api/ai`, `/api/builder`, `/api/deployment`, dan `/api/website-command`. Netlify memakai path `/api/*` yang diarahkan ke Functions lewat `netlify.toml`.
 6. Jangan pernah menaruh token/API key di `public/`, HTML, JavaScript frontend, atau chat. Jangan kirim token rahasia ke siapa pun.
 
 ## 2. Firebase Authentication
@@ -188,3 +188,39 @@ Jangan pernah menaruh nilai key di `public/`, HTML, JavaScript client, atau repo
 - File Download dapat memilih atau mengunggah file langsung ke blok dan menaruh file tersebut di folder assets/ saat ekspor.
 - Semua pengaturan tampilan dan posisi dibawa ke HTML/CSS hasil ekspor.
 - Batas DEPLOYMENT tetap maksimum 114 aset, 120 file total, dan 2,5 MB source pada backend saat ini.
+
+
+## CODEX V5.9.0 — CREATE WEBSITE PERINTAH
+
+CREATE WEBSITE kini menggunakan mode **Perintah**. Pengguna menuliskan tujuan dan kebutuhan website; backend meminta AI membuat project statis lengkap dalam bentuk file, memvalidasi daftar file, lalu browser mengemasnya menjadi ZIP. Panel drag-and-drop visual tidak digunakan pada mode ini.
+
+### Kuota dan PRO
+- Akun Free: maksimal **5 perintah berhasil per hari**, reset pukul 00.00 WITA.
+- CREATE WEBSITE PRO: menggunakan entitlement `websiteProEnabled` dan sistem aktivasi key yang sudah ada pada endpoint `/api/deployment`; secret key tidak berubah. Akun PRO tidak memiliki batas kuota harian, tetapi tetap memiliki pembatasan anti-spam per menit di server.
+- Pemakaian disimpan oleh Firebase Admin SDK pada koleksi server-only `websiteCommandUsage`; klien tidak dapat mengubah kuota secara langsung.
+- Request AI yang gagal atau menghasilkan file tidak valid akan melakukan rollback reservasi kuota.
+
+### Environment Variables
+Pastikan Vercel mempunyai: `FIREBASE_SERVICE_ACCOUNT`, `ALLOWED_ORIGIN` (mis. `https://codexacademy.my.id`), `OPENROUTER_API_KEY`, dan `SITE_URL`. `OPENROUTER_WEBSITE_MODEL` opsional; bila kosong, backend menggunakan `OPENROUTER_AGENT_MODEL`, lalu `OPENROUTER_MODEL`, lalu `openrouter/free`.
+
+Key CREATE WEBSITE PRO tetap memakai secret yang sebelumnya dipakai oleh endpoint deployment: `CREATE_WEBSITE_PRO_KEYS` atau fallback `CREATE_WEBSITE_PRO_KEY`. Jangan menaruh nilai secret pada file frontend atau GitHub. Setelah mengubah environment variable di Vercel, lakukan Redeploy.
+
+### Endpoint baru
+- Vercel: `/api/website-command` (adapter `api/website-command.js`).
+- Netlify: `/.netlify/functions/website-command` melalui redirect `/api/website-command`.
+- `POST { action: \"status\" }` mengembalikan status PRO dan kuota harian akun.
+- `POST { action: \"generate\", prompt, projectName }` menghasilkan project files. Login Firebase wajib.
+
+### Batas hasil dan kompatibilitas
+- Maksimal 30 file hasil AI dan 2,5 MB source untuk kompatibilitas DEPLOYMENT saat ini.
+- `index.html` wajib di root, disertai CSS dan JavaScript lokal.
+- Generator meminta AI membuat semua kontrol yang relevan memiliki event handler dan menghindari tombol dekoratif. Namun, kode hasil AI tetap perlu ditinjau dan dicoba di browser sebelum dipakai secara publik.
+- Integrasi yang memerlukan backend/database/email/payment/API privat perlu kredensial dan layanan terpisah; generator tidak akan mengklaim integrasi itu sudah aktif tanpa konfigurasi.
+- Tidak ada pengujian langsung OpenRouter, Firebase produksi, atau deployment pada saat paket dibuat.
+
+
+## 6. CREATE WEBSITE — Live Preview (V5.9.1)
+- Tulis perintah pada CREATE WEBSITE; setelah AI menghasilkan project, CODEX menampilkan hasilnya di panel Preview Live.
+- Preview berjalan dalam iframe sandbox tanpa izin same-origin. Uji navigasi dan interaksi sebelum mengunduh ZIP.
+- Tombol DOWNLOAD WEBSITE ZIP berada tepat di bawah Preview Live dan aktif setelah project berhasil divalidasi serta dikemas. Download tidak dimulai otomatis.
+- Preview adalah lingkungan uji browser; layanan backend, database, email, pembayaran, dan API privat tetap memerlukan konfigurasi serta pengujian deployment tersendiri.
