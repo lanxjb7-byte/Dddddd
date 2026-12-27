@@ -495,3 +495,31 @@ html.monitor-mode body{margin:auto}html.monitor-mode #drawer{height:calc(100dvh 
 .wb-pro-message{min-height:18px;margin:12px 0 5px!important;color:#d8c3f0!important;font-size:10px!important;overflow-wrap:anywhere}
 .wb-pro-footnote{display:block;color:#9388a3;font-size:9px;line-height:1.6}
 @media(max-width:680px){.wb-pro-row{align-items:flex-start;flex-direction:column;gap:6px}.wb-pro-card{padding:22px 18px!important}}
+
+
+/* CODEX V5.7 — free-position blank canvas and inline text blocks */
+.wb-page{position:relative;display:block;min-height:650px;height:650px;padding:0;border:0;border-radius:0;background:#fff;color:#171717;overflow:visible;box-shadow:0 1px 4px #00000012}
+.wb-stage{padding:17px;overflow:auto;touch-action:pan-x pan-y}
+.wb-canvas-empty{position:absolute;inset:0;min-height:100%;pointer-events:none;color:#98939f}
+.wb-canvas-empty h3{color:#4d4857}
+.wb-canvas-block{position:absolute!important;margin:0!important;min-width:36px;min-height:36px;border:1px solid #e5e5eb;border-radius:4px;background:#fff;color:#171717;box-shadow:0 1px 4px #1111110a;cursor:move;touch-action:none;user-select:none}
+.wb-canvas-block:hover{border-color:#b6a2d2}
+.wb-canvas-block.selected{border:1.5px solid #7d55c7;box-shadow:0 0 0 2px #8f68d51c}
+.wb-block-tools{display:none;position:absolute;left:0;top:-29px;z-index:20;min-width:max-content;height:26px;min-height:26px;padding:2px 4px;border:1px solid #e0d6ee;border-radius:5px;background:#f4effb;color:#5d4385;font-size:8px;box-shadow:0 2px 8px #00000012}
+.wb-canvas-block.selected .wb-block-tools{display:flex}
+.wb-block-tools button{width:24px;height:20px}
+.wb-block-render{width:100%;min-height:inherit;overflow:visible;background:#fff;border-radius:inherit}
+.wb-blank-tile{width:100%;min-height:inherit;background:#fff;border-radius:inherit}
+.wb-inline-text{width:100%;min-height:34px;padding:8px 10px;outline:none;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;user-select:text;line-height:1.45;font-family:Inter,system-ui,sans-serif}
+.wb-inline-text:empty:before{content:attr(data-placeholder);color:#b7b2bf;font-size:12px;font-style:italic;pointer-events:none}
+.wb-resize-handle{display:none;position:absolute;right:-6px;bottom:-6px;width:13px;height:13px;border:2px solid #fff;border-radius:4px;background:#8054ca;box-shadow:0 0 0 1px #8054ca;cursor:nwse-resize;touch-action:none;z-index:22}
+.wb-canvas-block.selected .wb-resize-handle{display:block}
+.wb-drop-end{display:none}
+.wb-text-block-item{border-color:#cfc2df;background:#f8f6fc;color:#2d233d}
+.wb-text-block-item>span{background:#e9ddf8;color:#6a42a0}
+.wb-property-tip{font-size:9px}
+.codex-canvas{position:relative;width:min(1120px,calc(100% - 36px));margin:0 auto;background:#fff;color:#171717}
+.codex-layout-block{position:absolute;box-sizing:border-box;min-width:0}
+.codex-layout-block> :first-child{margin-top:0}
+.codex-free-text{min-height:34px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Inter,system-ui,sans-serif}
+@media(max-width:680px){.wb-stage{padding:9px;min-height:460px}.wb-page{min-height:650px}.wb-canvas-block{touch-action:none}.codex-canvas{width:100%}}

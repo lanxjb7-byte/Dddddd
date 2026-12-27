@@ -6,7 +6,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const state = {
   blocks: [], assets: [], selected: null, nextId: 1,
   preview: 'desktop', history: [], historyIndex: -1,
-  dragging: null, building: false, websitePro: false
+  dragging: null, pointerDrag: null, building: false, websitePro: false
 };
 
 const presets = {
@@ -30,6 +30,7 @@ const presets = {
   form: { label: 'Contact Form', title: 'Hubungi Kami', anchor: 'kontak', body: 'Kirim pesan melalui formulir ini.', button: 'Kirim Pesan', color: '#f7f5ff', background: '#161728' },
   file: { label: 'File Download', title: 'Download File', body: 'Unduh file yang disediakan.', asset: '', color: '#f6f1ff', background: '#1d1930' },
   footer: { label: 'Footer', title: 'CODEX STUDIO', body: '© 2026 Nama Website. Semua hak dilindungi.', color: '#c9c4d8', background: '#0b0d14' },
+  'free-text': { label: 'Text Block', title: '', body: '', color: '#171717', background: '#ffffff', fontSize: '18', align: 'left' },
   'custom-html': { label: 'Custom HTML', code: '<div class="custom-box">HTML buatanmu</div>', color: '#eee' },
   'custom-css': { label: 'Custom CSS', code: '.custom-box { padding: 24px; border-radius: 16px; background: #17152d; color: white; }' },
   'custom-js': { label: 'Custom JavaScript', code: '// JavaScript berjalan pada website hasil ekspor\nconsole.log("Website CODEX siap!");' }
@@ -74,13 +75,28 @@ function syncHistoryButtons() {
   $('#wbUndo').disabled = state.historyIndex <= 0;
   $('#wbRedo').disabled = state.historyIndex >= state.history.length - 1;
 }
-function addBlock(type, index = state.blocks.length) {
+function canvasDefaultPosition(type) {
+  const height = type === 'free-text' ? 64 : 112;
+  const bottom = state.blocks.reduce((max, block) => Math.max(max, (Number(block.y) || 18) + (Number(block.h) || 100)), 18);
+  return { x: 6, y: Math.min(12000, bottom + 18), w: type === 'free-text' ? 82 : 42, h: height };
+}
+function normalizePosition(position, type) {
+  const fallback = canvasDefaultPosition(type);
+  const x = Math.max(0, Math.min(94, Number(position?.x ?? fallback.x) || 0));
+  return {
+    x,
+    y: Math.max(0, Math.min(12000, Number(position?.y ?? fallback.y) || 0)),
+    w: Math.max(6, Math.min(100 - x, Number(position?.w ?? fallback.w) || fallback.w)),
+    h: Math.max(36, Math.min(1200, Number(position?.h ?? fallback.h) || fallback.h))
+  };
+}
+function addBlock(type, index = state.blocks.length, position = null) {
   if (!presets[type]) return;
   if (!state.websitePro && state.blocks.length >= 100) {
     showStatus('Batas 100 blok versi Free tercapai. Aktifkan CREATE WEB PRO untuk membuka blok tanpa batas.', true);
     return;
   }
-  const item = { id: `wb-${state.nextId++}`, type, ...structuredClone(presets[type]) };
+  const item = { id: `wb-${state.nextId++}`, type, ...structuredClone(presets[type]), ...normalizePosition(position, type) };
   state.blocks.splice(Math.max(0, Math.min(index, state.blocks.length)), 0, item);
   state.selected = item.id;
   saveHistory();
@@ -97,44 +113,31 @@ function actionButton(label, action, disabled = false) {
   return `<button type="button" data-wb-action="${action}" ${disabled ? 'disabled' : ''}>${label}</button>`;
 }
 function renderBlock(block, index) {
-  const title = safeText(block.title || '');
-  const body = safeText(block.body || '').replace(/\n/g, '<br>');
-  const textColor = safeText(block.color || '#e9e7f2');
-  const bg = safeText(block.background || 'transparent');
-  let content = '';
-  switch (block.type) {
-    case 'navbar': content = `<div class="wb-site-nav"><b>${title || 'WEBSITE'}</b><nav>${navItems(block.body)}</nav>${block.button ? `<a class="wb-mini-cta" href="${safeText(safeUrl(block.href))}">${safeText(block.button)}</a>` : ''}</div>`; break;
-    case 'hero': content = `<section class="wb-site-hero" style="color:${textColor};background:${bg}">${block.image ? `<img class="wb-hero-image" src="${safeText(getAsset(block.image) ? assetUrl(block.image) : safeUrl(block.image))}" alt="">` : ''}<div><span class="wb-site-kicker">WELCOME TO MY WEBSITE</span><h1>${title}</h1><p>${body}</p>${block.button ? `<a class="wb-site-button" href="${safeText(safeUrl(block.href))}">${safeText(block.button)}</a>` : ''}</div></section>`; break;
-    case 'heading': content = `<section class="wb-site-section" style="color:${textColor};background:${bg}"><h2>${title}</h2><p>${body}</p></section>`; break;
-    case 'text': content = `<section class="wb-site-section wb-site-text" style="color:${textColor};background:${bg}"><h2>${title}</h2><p>${body}</p></section>`; break;
-    case 'section': content = `<section class="wb-site-section" style="color:${textColor};background:${bg}"><h2>${title}</h2><p>${body}</p></section>`; break;
-    case 'columns': { const cols = String(block.body || '').split('\n'); content = `<section class="wb-site-columns" style="color:${textColor};background:${bg}"><div><h3>${title}</h3><p>${safeText(cols[0] || '')}</p></div><div><h3>Detail</h3><p>${safeText(cols[1] || '')}</p></div></section>`; break; }
-    case 'quote': content = `<blockquote class="wb-site-quote" style="color:${textColor};background:${bg}"><p>${title}</p><cite>${body}</cite></blockquote>`; break;
-    case 'list': content = `<section class="wb-site-section" style="color:${textColor};background:${bg}"><h2>${title}</h2><ul>${String(block.body || '').split('\n').filter(Boolean).map(item => `<li>${safeText(item)}</li>`).join('')}</ul></section>`; break;
-    case 'image': { const src = getAsset(block.image) ? assetUrl(block.image) : safeUrl(block.image); content = src !== '#' ? `<figure class="wb-site-image"><img src="${safeText(src)}" alt="${title}"><figcaption>${body}</figcaption></figure>` : `<div class="wb-image-placeholder">▧<b>Tambahkan URL gambar atau pilih file dari Assets</b></div>`; break; }
-    case 'graphic': content = `<section class="wb-site-graphic" style="background:linear-gradient(135deg,${bg},${safeText(block.accent || '#09d9cc')});color:${textColor}"><span>✦</span><h2>${title}</h2><p>${body}</p></section>`; break;
-    case 'stats': content = `<section class="wb-site-stats" style="color:${textColor};background:${bg}"><h2>${title}</h2><div>${String(block.body || '').split('\n').filter(Boolean).map(line => { const [value, label] = line.split('|'); return `<article><b>${safeText(value || '')}</b><small>${safeText(label || '')}</small></article>`; }).join('')}</div></section>`; break;
-    case 'card': content = `<article class="wb-site-card" style="color:${textColor};background:${bg}">${block.image ? `<img src="${safeText(getAsset(block.image) ? assetUrl(block.image) : safeUrl(block.image))}" alt="">` : ''}<h3>${title}</h3><p>${body}</p><a href="${safeText(safeUrl(block.href))}">${safeText(block.button || 'Pelajari')} →</a></article>`; break;
-    case 'video': content = `<section class="wb-site-section"><h2>${title}</h2><div class="wb-video-frame">▷<small>${safeText(block.body || 'Masukkan URL embed video di Properties')}</small></div></section>`; break;
-    case 'button': content = `<div class="wb-site-action"><a class="wb-site-button" href="${safeText(safeUrl(block.href))}" style="background:${bg};color:${textColor}">${title}</a></div>`; break;
-    case 'link': content = `<div class="wb-site-link"><a href="${safeText(safeUrl(block.href))}" style="color:${textColor}">${title}</a></div>`; break;
-    case 'form': content = `<section class="wb-site-form" id="kontak" style="color:${textColor};background:${bg}"><h2>${title}</h2><p>${body}</p><input placeholder="Nama kamu"><input type="email" placeholder="Email aktif"><textarea placeholder="Tulis pesan..."></textarea><button type="button">${safeText(block.button || 'Kirim Pesan')}</button><small>Form demo: hubungkan ke layanan backend/email agar pesan benar-benar terkirim.</small></section>`; break;
-    case 'file': { const asset = getAsset(block.asset); content = `<div class="wb-site-file"><b>${title}</b><p>${body}</p>${asset ? `<a href="${safeText(assetUrl(asset.name))}" download>⇩ Download ${safeText(asset.name)}</a>` : '<small>Pilih file pada panel Properties.</small>'}</div>`; break; }
-    case 'footer': content = `<footer class="wb-site-footer" style="color:${textColor};background:${bg}"><b>${title}</b><p>${body}</p></footer>`; break;
-    case 'spacer': content = `<div class="wb-site-spacer" style="height:${Math.max(8, Math.min(240, Number(block.size) || 64))}px"></div>`; break;
-    case 'divider': content = '<hr class="wb-site-divider" style="border-color:' + textColor + '">'; break;
-    case 'custom-html': content = `<div class="wb-custom-preview"><b>HTML CUSTOM</b><pre>${safeText(block.code || '')}</pre><small>HTML akan dirender pada website hasil ekspor.</small></div>`; break;
-    case 'custom-css': content = `<div class="wb-custom-preview"><b>CSS CUSTOM</b><pre>${safeText(block.code || '')}</pre><small>CSS akan diterapkan pada website hasil ekspor.</small></div>`; break;
-    case 'custom-js': content = `<div class="wb-custom-preview"><b>JAVASCRIPT CUSTOM</b><pre>${safeText(block.code || '')}</pre><small>JavaScript akan berjalan pada website hasil ekspor.</small></div>`; break;
-    default: content = `<div class="wb-site-section"><h3>${title}</h3><p>${body}</p></div>`;
-  }
   const selected = block.id === state.selected;
-  return `<article class="wb-canvas-block ${selected ? 'selected' : ''}" data-wb-block="${block.id}" draggable="true"><div class="wb-block-tools"><span>${index + 1}. ${safeText(typeNames[block.type] || block.type)}</span><div>${actionButton('↑', 'up', index === 0)}${actionButton('↓', 'down', index === state.blocks.length - 1)}${actionButton('⧉', 'duplicate')}${actionButton('×', 'delete')}</div></div><div class="wb-block-render">${content}</div></article>`;
+  const x = Math.max(0, Math.min(94, Number(block.x) || 0));
+  const y = Math.max(0, Number(block.y) || 0);
+  const w = Math.max(6, Math.min(100, Number(block.w) || 42));
+  const h = Math.max(36, Math.min(1200, Number(block.h) || 100));
+  let content;
+  if (block.type === 'free-text') {
+    const textColor = safeText(block.color || '#171717');
+    const fontSize = Math.max(8, Math.min(120, Number(block.fontSize) || 18));
+    const align = ['left','center','right','justify'].includes(block.align) ? block.align : 'left';
+    content = `<div class="wb-inline-text" contenteditable="true" spellcheck="true" data-wb-text-content="${safeText(block.id)}" data-placeholder="Ketuk dua kali untuk menulis teks…" style="color:${textColor};font-size:${fontSize}px;text-align:${align}">${safeText(block.body || '').replace(/\n/g, '<br>')}</div>`;
+  } else {
+    // Visual canvas uses clean editable white tiles. Component/code details stay in Properties.
+    content = `<div class="wb-blank-tile" aria-label="${safeText(typeNames[block.type] || block.type)} block"></div>`;
+  }
+  const label = safeText(typeNames[block.type] || block.type);
+  return `<article class="wb-canvas-block ${selected ? 'selected' : ''}" data-wb-block="${safeText(block.id)}" style="left:${x}%;top:${y}px;width:${w}%;min-height:${h}px;z-index:${index + 1}"><div class="wb-block-tools"><span>${label}</span><div>${actionButton('⧉', 'duplicate')}${actionButton('×', 'delete')}</div></div><div class="wb-block-render">${content}</div><span class="wb-resize-handle" data-wb-resize="${safeText(block.id)}" aria-label="Ubah ukuran blok"></span></article>`;
 }
+
 function renderCanvas() {
   const canvas = $('#wbCanvas');
   if (!canvas) return;
-  canvas.innerHTML = state.blocks.length ? state.blocks.map(renderBlock).join('') + '<div class="wb-drop-end">＋ Lepaskan blok di sini untuk menambahkannya</div>' : '<div class="wb-canvas-empty"><span>✦</span><h3>Mulai bangun website</h3><p>Drag blok dari panel kiri ke sini atau ketuk komponen untuk menambahkannya.</p></div>';
+  const canvasHeight = Math.max(650, ...state.blocks.map(block => (Number(block.y) || 0) + (Number(block.h) || 100) + 80));
+  canvas.style.height = `${Math.min(13000, canvasHeight)}px`;
+  canvas.innerHTML = state.blocks.length ? state.blocks.map(renderBlock).join('') : '<div class="wb-canvas-empty"><span>＋</span><h3>Canvas kosong</h3><p>Tarik blok ke posisi mana saja, atau tekan Text Block untuk menulis langsung.</p></div>';
   $('#wbBlockCount').textContent = state.websitePro ? `${state.blocks.length} blok • PRO UNLIMITED` : `${state.blocks.length} / 100 blok`;
   $('#wbStage').classList.toggle('mobile-preview', state.preview === 'mobile');
 }
@@ -162,7 +165,15 @@ function renderInspector() {
   if (['hero','form','navbar','card'].includes(block.type) || block.type === 'button') fields += inputField('Teks Tombol', 'button', block.button);
   if (block.type === 'spacer') fields += inputField('Tinggi (8–240 px)', 'size', block.size, 'number');
   if (block.type === 'graphic') fields += inputField('Warna Aksen', 'accent', block.accent, 'color');
+  if (block.type === 'free-text') {
+    fields += inputField('Teks (bisa juga diketik langsung di blok)', 'body', block.body, 'textarea', 'Tulis teks apa saja…');
+    fields += inputField('Ukuran teks (px)', 'fontSize', block.fontSize, 'number');
+    fields += `<label class="wb-field"><span>Perataan teks</span><select data-property="align"><option value="left" ${block.align === 'left' ? 'selected' : ''}>Kiri</option><option value="center" ${block.align === 'center' ? 'selected' : ''}>Tengah</option><option value="right" ${block.align === 'right' ? 'selected' : ''}>Kanan</option><option value="justify" ${block.align === 'justify' ? 'selected' : ''}>Rata kiri-kanan</option></select></label>`;
+    fields += colorField('Warna Teks', block.color || '#171717');
+  }
   if (['custom-html','custom-css','custom-js'].includes(block.type)) fields += inputField('Kode ' + (block.type === 'custom-html' ? 'HTML' : block.type === 'custom-css' ? 'CSS' : 'JavaScript'), 'code', block.code, 'textarea');
+  fields += inputField('Posisi X (%)', 'x', block.x, 'number') + inputField('Posisi Y (px)', 'y', block.y, 'number');
+  fields += inputField('Lebar blok (%)', 'w', block.w, 'number') + inputField('Tinggi blok (px)', 'h', block.h, 'number');
   if (['hero','heading','text','section','columns','quote','list','graphic','stats','card','form','file','footer','navbar','button','link'].includes(block.type)) {
     fields += colorField('Warna Teks', block.color || '#eeeeee');
     fields += colorField('Warna Background', block.background || '#17152d');
@@ -210,12 +221,17 @@ function addFiles(fileList) {
 function buildMarkup() {
   const title = safeText($('#wbProjectName').value.trim() || 'My Website');
   const pageBlocks = state.blocks.filter(block => !['custom-css','custom-js'].includes(block.type));
-  const content = pageBlocks.map(block => block.type === 'custom-html' ? (block.code || '') : renderExportBlock(block)).join('\n');
+  const content = pageBlocks.map(block => {
+    if (block.type === 'custom-html') return `<div class="codex-layout-block" style="left:${Math.max(0,Math.min(94,Number(block.x)||0))}%;top:${Math.max(0,Number(block.y)||0)}px;width:${Math.max(6,Math.min(100,Number(block.w)||42))}%">${block.code || ''}</div>`;
+    const markup = renderExportBlock(block);
+    return `<div class="codex-layout-block" style="left:${Math.max(0,Math.min(94,Number(block.x)||0))}%;top:${Math.max(0,Number(block.y)||0)}px;width:${Math.max(6,Math.min(100,Number(block.w)||42))}%">${markup}</div>`;
+  }).join('\n');
+  const pageHeight = Math.max(650, ...pageBlocks.map(block => (Number(block.y)||0) + (Number(block.h)||100) + 80));
   const css = buildStyles();
   const js = buildScript();
   const customCss = state.blocks.filter(block => block.type === 'custom-css').map(block => block.code || '').join('\n');
   const customJs = state.blocks.filter(block => block.type === 'custom-js').map(block => block.code || '').join('\n');
-  const html = `<!doctype html>\n<html lang="id">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="theme-color" content="#101522">\n  <meta name="description" content="${title} — dibuat dengan CODEX Academy Visual Web Studio">\n  <title>${title}</title>\n  <link rel="stylesheet" href="style.css">\n  <link rel="stylesheet" href="custom.css">\n</head>\n<body>\n  <main id="top">${content}</main>\n  <script src="script.js" defer><\/script>\n  <script src="custom.js" defer><\/script>\n</body>\n</html>\n`;
+  const html = `<!doctype html>\n<html lang="id">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <meta name="theme-color" content="#101522">\n  <meta name="description" content="${title} — dibuat dengan CODEX Academy Visual Web Studio">\n  <title>${title}</title>\n  <link rel="stylesheet" href="style.css">\n  <link rel="stylesheet" href="custom.css">\n</head>\n<body>\n  <main id="top" class="codex-canvas" style="min-height:${Math.min(13000,pageHeight)}px">${content}</main>\n  <script src="script.js" defer><\/script>\n  <script src="custom.js" defer><\/script>\n</body>\n</html>\n`;
   return { html, css, js, customCss, customJs };
 }
 function renderExportBlock(block) {
@@ -227,6 +243,11 @@ function renderExportBlock(block) {
   const btn = safeText(block.button || 'Pelajari');
   const image = getAsset(block.image) ? assetUrl(block.image) : safeUrl(block.image);
   switch (block.type) {
+    case 'free-text': {
+      const fontSize = Math.max(8, Math.min(120, Number(block.fontSize) || 18));
+      const align = ['left','center','right','justify'].includes(block.align) ? block.align : 'left';
+      return `<div class="codex-free-text" style="color:${color};font-size:${fontSize}px;text-align:${align}">${body}</div>`;
+    }
     case 'navbar': return `<header class="site-nav"><a class="site-brand" href="#top">${title}</a><nav>${navItems(block.body)}</nav>${block.button ? `<a class="site-btn" href="${link}">${btn}</a>` : ''}</header>`;
     case 'hero': return `<section class="hero" style="--block-bg:${bg};--block-color:${color}">${block.image ? `<img class="hero-image" src="${safeText(image)}" alt="">` : ''}<div class="hero-copy"><span class="eyebrow">WELCOME</span><h1>${title}</h1><p>${body}</p>${block.button ? `<a class="site-btn" href="${link}">${btn}</a>` : ''}</div></section>`;
     case 'heading': case 'section': return `<section id="${safeAnchor(block.anchor)}" class="content-section" style="--block-bg:${bg};--block-color:${color}"><h2>${title}</h2><p>${body}</p></section>`;
@@ -250,7 +271,7 @@ function renderExportBlock(block) {
   }
 }
 function buildStyles() {
-  return `:root{color-scheme:dark;--bg:#0b0d14;--surface:#141827;--text:#eef0f8;--muted:#a9afc2;--accent:#9b74ff;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);line-height:1.65}main{width:min(1120px,calc(100% - 36px));margin:auto}.site-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0;border-bottom:1px solid #ffffff18}.site-brand{font-weight:850;letter-spacing:1px;color:#fff;text-decoration:none}.site-nav nav{display:flex;gap:18px;flex-wrap:wrap}.site-nav nav a,.link-row a{color:#c9b4ff;text-decoration:none}.site-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:750;border:0;cursor:pointer}.hero{position:relative;overflow:hidden;isolation:isolate;margin:28px 0;padding:clamp(38px,8vw,100px) clamp(24px,6vw,72px);border:1px solid #ffffff1a;border-radius:25px;background:var(--block-bg);color:var(--block-color);min-height:300px;display:flex;align-items:center}.hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.2;z-index:-1}.hero-copy{max-width:760px}.hero h1{font-size:clamp(36px,7vw,70px);line-height:1.05;letter-spacing:-2px;margin:12px 0}.hero p,.content-section p,.quote cite,.graphic p{color:color-mix(in srgb,var(--block-color,#e9e9f2) 76%,transparent);font-size:16px}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:800;color:#c6a8ff}.content-section{padding:34px;margin:20px 0;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.content-section h2,.columns h2,.columns h3,.stats h2{margin:0 0 12px}.content-section p{margin:0}.text-section{max-width:850px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0;padding:28px;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.quote{margin:25px 0;padding:28px;border-left:4px solid #9b74ff;border-radius:0 16px 16px 0;background:var(--block-bg);color:var(--block-color)}.quote p{font-size:clamp(20px,4vw,32px);font-weight:750;margin:0 0 10px}.quote cite{font-style:normal}.image-block{margin:22px 0}.image-block img{display:block;width:100%;max-height:600px;object-fit:cover;border-radius:18px}.image-block figcaption{color:var(--muted);font-size:13px;margin-top:8px}.image-empty{padding:40px;text-align:center;border:1px dashed #625a7b;border-radius:14px;color:var(--muted)}.graphic{margin:24px 0;padding:clamp(30px,7vw,70px);border-radius:24px;overflow:hidden}.graphic>span{font-size:34px}.graphic h2{font-size:clamp(30px,5vw,52px);margin:8px 0}.stats{padding:30px;margin:22px 0;background:var(--block-bg);color:var(--block-color);border-radius:18px}.stats>div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stats article{padding:18px;border:1px solid #ffffff20;border-radius:14px;display:flex;flex-direction:column}.stats article b{font-size:clamp(24px,5vw,38px)}.stats article small{opacity:.75}.card,.file-card{padding:24px;margin:18px 0;border:1px solid #ffffff20;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.card img{width:100%;max-height:240px;object-fit:cover;border-radius:12px}.card p,.file-card p{opacity:.8}.card a{color:#cbb3ff}.action-row,.link-row{text-align:left;margin:22px 0}.contact-form{padding:28px;margin:24px 0;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.contact-form form{display:grid;gap:13px;max-width:620px}.contact-form label{display:grid;gap:6px;font-size:13px}.contact-form input,.contact-form textarea{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:9px;background:#080b13;color:#fff;font:inherit}.contact-form textarea{min-height:110px;resize:vertical}.form-message{font-size:12px;opacity:.75}.video-wrap{aspect-ratio:16/9;overflow:hidden;border-radius:16px}.video-wrap iframe{width:100%;height:100%;border:0}.site-footer{margin-top:32px;padding:36px;text-align:center;background:var(--block-bg);color:var(--block-color);border-radius:18px 18px 0 0}.divider{border:0;border-top:1px solid;margin:24px 0}ul{padding-left:22px}li{margin:8px 0}a,button{touch-action:manipulation}@media(max-width:700px){main{width:min(100% - 22px,1120px)}.site-nav{align-items:flex-start;flex-direction:column}.site-nav nav{gap:12px}.columns{grid-template-columns:1fr;padding:21px}.stats>div{grid-template-columns:1fr}.hero{min-height:260px}.content-section,.contact-form{padding:23px}}`;
+  return `:root{color-scheme:dark;--bg:#0b0d14;--surface:#141827;--text:#eef0f8;--muted:#a9afc2;--accent:#9b74ff;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);line-height:1.65}main{width:min(1120px,calc(100% - 36px));margin:auto}.site-nav{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0;border-bottom:1px solid #ffffff18}.site-brand{font-weight:850;letter-spacing:1px;color:#fff;text-decoration:none}.site-nav nav{display:flex;gap:18px;flex-wrap:wrap}.site-nav nav a,.link-row a{color:#c9b4ff;text-decoration:none}.site-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;background:#7c3aed;color:#fff;text-decoration:none;font-weight:750;border:0;cursor:pointer}.hero{position:relative;overflow:hidden;isolation:isolate;margin:28px 0;padding:clamp(38px,8vw,100px) clamp(24px,6vw,72px);border:1px solid #ffffff1a;border-radius:25px;background:var(--block-bg);color:var(--block-color);min-height:300px;display:flex;align-items:center}.hero-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.2;z-index:-1}.hero-copy{max-width:760px}.hero h1{font-size:clamp(36px,7vw,70px);line-height:1.05;letter-spacing:-2px;margin:12px 0}.hero p,.content-section p,.quote cite,.graphic p{color:color-mix(in srgb,var(--block-color,#e9e9f2) 76%,transparent);font-size:16px}.eyebrow{font-size:10px;letter-spacing:2px;font-weight:800;color:#c6a8ff}.content-section{padding:34px;margin:20px 0;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.content-section h2,.columns h2,.columns h3,.stats h2{margin:0 0 12px}.content-section p{margin:0}.text-section{max-width:850px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0;padding:28px;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.quote{margin:25px 0;padding:28px;border-left:4px solid #9b74ff;border-radius:0 16px 16px 0;background:var(--block-bg);color:var(--block-color)}.quote p{font-size:clamp(20px,4vw,32px);font-weight:750;margin:0 0 10px}.quote cite{font-style:normal}.image-block{margin:22px 0}.image-block img{display:block;width:100%;max-height:600px;object-fit:cover;border-radius:18px}.image-block figcaption{color:var(--muted);font-size:13px;margin-top:8px}.image-empty{padding:40px;text-align:center;border:1px dashed #625a7b;border-radius:14px;color:var(--muted)}.graphic{margin:24px 0;padding:clamp(30px,7vw,70px);border-radius:24px;overflow:hidden}.graphic>span{font-size:34px}.graphic h2{font-size:clamp(30px,5vw,52px);margin:8px 0}.stats{padding:30px;margin:22px 0;background:var(--block-bg);color:var(--block-color);border-radius:18px}.stats>div{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stats article{padding:18px;border:1px solid #ffffff20;border-radius:14px;display:flex;flex-direction:column}.stats article b{font-size:clamp(24px,5vw,38px)}.stats article small{opacity:.75}.card,.file-card{padding:24px;margin:18px 0;border:1px solid #ffffff20;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.card img{width:100%;max-height:240px;object-fit:cover;border-radius:12px}.card p,.file-card p{opacity:.8}.card a{color:#cbb3ff}.action-row,.link-row{text-align:left;margin:22px 0}.contact-form{padding:28px;margin:24px 0;border-radius:18px;background:var(--block-bg);color:var(--block-color)}.contact-form form{display:grid;gap:13px;max-width:620px}.contact-form label{display:grid;gap:6px;font-size:13px}.contact-form input,.contact-form textarea{width:100%;padding:12px;border:1px solid #ffffff30;border-radius:9px;background:#080b13;color:#fff;font:inherit}.contact-form textarea{min-height:110px;resize:vertical}.form-message{font-size:12px;opacity:.75}.video-wrap{aspect-ratio:16/9;overflow:hidden;border-radius:16px}.video-wrap iframe{width:100%;height:100%;border:0}.site-footer{margin-top:32px;padding:36px;text-align:center;background:var(--block-bg);color:var(--block-color);border-radius:18px 18px 0 0}.divider{border:0;border-top:1px solid;margin:24px 0}ul{padding-left:22px}li{margin:8px 0}a,button{touch-action:manipulation}@media(max-width:700px){main{width:min(100% - 22px,1120px)}.site-nav{align-items:flex-start;flex-direction:column}.site-nav nav{gap:12px}.columns{grid-template-columns:1fr;padding:21px}.stats>div{grid-template-columns:1fr}.hero{min-height:260px}.content-section,.contact-form{padding:23px}}.codex-canvas{position:relative;width:min(1120px,calc(100% - 36px));margin:0 auto;background:#fff;color:#171717}.codex-layout-block{position:absolute;box-sizing:border-box;min-width:0}.codex-layout-block>:first-child{margin-top:0}.codex-free-text{min-height:34px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-family:Inter,system-ui,sans-serif}`;
 }
 function buildScript() {
   return `document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-codex-contact]').forEach(form=>form.addEventListener('submit',event=>{event.preventDefault();const message=form.querySelector('.form-message');if(message)message.textContent='Terima kasih! Form demo berhasil divalidasi. Hubungkan backend/email untuk menerima pesan.';form.reset();}));});`;
@@ -315,7 +336,7 @@ function handleBlockAction(action, blockId) {
   else if (action === 'down' && index < state.blocks.length - 1) { state.blocks.splice(index, 1); state.blocks.splice(index + 1, 0, item); }
   else if (action === 'duplicate') {
     if (!state.websitePro && state.blocks.length >= 100) return showStatus('Batas 100 blok versi Free tercapai. Aktifkan CREATE WEB PRO untuk menggandakan blok tanpa batas.', true);
-    const copy = { ...item, id: `wb-${state.nextId++}` };
+    const copy = { ...item, id: `wb-${state.nextId++}`, x: Math.min(90, (Number(item.x) || 0) + 3), y: Math.min(12000, (Number(item.y) || 0) + 28) };
     state.blocks.splice(index + 1, 0, copy);
     state.selected = copy.id;
   } else if (action === 'delete') {
@@ -469,13 +490,19 @@ function init() {
     if (action) {
       event.stopPropagation();
       handleBlockAction(action.dataset.wbAction, blockElement?.dataset.wbBlock);
-    } else if (blockElement) setSelected(blockElement.dataset.wbBlock);
+    } else if (blockElement && !event.target.closest('[contenteditable]')) setSelected(blockElement.dataset.wbBlock);
   });
   $('#wbInspectorContent').addEventListener('input', event => {
     const field = event.target.closest('[data-property]');
     const block = state.blocks.find(item => item.id === state.selected);
     if (!field || !block) return;
-    block[field.dataset.property] = field.value;
+    const property = field.dataset.property;
+    block[property] = ['x','y','w','h','fontSize'].includes(property) ? Number(field.value || 0) : field.value;
+    if (property === 'x') block.x = Math.max(0, Math.min(94, block.x));
+    if (property === 'y') block.y = Math.max(0, Math.min(12000, block.y));
+    if (property === 'w') block.w = Math.max(6, Math.min(100 - (Number(block.x)||0), block.w));
+    if (property === 'h') block.h = Math.max(36, Math.min(1200, block.h));
+    if (property === 'fontSize') block.fontSize = Math.max(8, Math.min(120, block.fontSize));
     const colorCode = field.parentElement.querySelector('code');
     if (colorCode) colorCode.textContent = field.value;
     renderCanvas();
@@ -488,24 +515,85 @@ function init() {
   });
   let historyTimer;
   function saveHistoryDebounced() { clearTimeout(historyTimer); historyTimer = setTimeout(saveHistory, 250); }
-  $('#wbCanvas').addEventListener('dragstart', event => {
-    const element = event.target.closest('[data-wb-block]');
-    if (!element) return;
-    state.dragging = { id: element.dataset.wbBlock };
-    event.dataTransfer.setData('text/plain', `move:${element.dataset.wbBlock}`);
-    event.dataTransfer.effectAllowed = 'move';
+  const canvas = $('#wbCanvas');
+  canvas.addEventListener('input', event => {
+    const editor = event.target.closest('[data-wb-text-content]');
+    if (!editor) return;
+    const block = state.blocks.find(item => item.id === editor.dataset.wbTextContent);
+    if (block) { block.body = editor.innerText.replace(/\r/g, ''); saveHistoryDebounced(); }
   });
+  canvas.addEventListener('focusin', event => {
+    const editor = event.target.closest('[data-wb-text-content]');
+    if (!editor) return;
+    state.selected = editor.dataset.wbTextContent;
+    canvas.querySelectorAll('[data-wb-block]').forEach(node => node.classList.toggle('selected', node.dataset.wbBlock === state.selected));
+    renderInspector();
+  });
+  canvas.addEventListener('pointerdown', event => {
+    const element = event.target.closest('[data-wb-block]');
+    if (!element || event.target.closest('[data-wb-action],[contenteditable]')) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const block = state.blocks.find(item => item.id === element.dataset.wbBlock);
+    if (!block) return;
+    state.selected = block.id;
+    canvas.querySelectorAll('[data-wb-block]').forEach(node => node.classList.toggle('selected', node === element));
+    renderInspector();
+    const resizing = Boolean(event.target.closest('[data-wb-resize]'));
+    state.pointerDrag = {
+      id: block.id, element, pointerId: event.pointerId,
+      startX: event.clientX, startY: event.clientY,
+      baseX: Number(block.x) || 0, baseY: Number(block.y) || 0,
+      baseW: Number(block.w) || 42, baseH: Number(block.h) || 100,
+      resizing, moved: false
+    };
+    element.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  });
+  canvas.addEventListener('pointermove', event => {
+    const drag = state.pointerDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const block = state.blocks.find(item => item.id === drag.id);
+    if (!block) return;
+    const rect = canvas.getBoundingClientRect();
+    const dxPercent = ((event.clientX - drag.startX) / Math.max(1, rect.width)) * 100;
+    const dy = event.clientY - drag.startY;
+    if (Math.abs(dxPercent) + Math.abs(dy) > 1) drag.moved = true;
+    if (drag.resizing) {
+      block.w = Math.max(6, Math.min(100 - drag.baseX, drag.baseW + dxPercent));
+      block.h = Math.max(36, Math.min(1200, drag.baseH + dy));
+      drag.element.style.width = `${block.w}%`;
+      drag.element.style.minHeight = `${block.h}px`;
+    } else {
+      block.x = Math.max(0, Math.min(100 - (Number(block.w)||42), drag.baseX + dxPercent));
+      block.y = Math.max(0, Math.min(12000, drag.baseY + dy));
+      drag.element.style.left = `${block.x}%`;
+      drag.element.style.top = `${block.y}px`;
+    }
+    event.preventDefault();
+  });
+  const finishCanvasPointer = event => {
+    const drag = state.pointerDrag;
+    if (!drag || (event.pointerId !== undefined && drag.pointerId !== event.pointerId)) return;
+    state.pointerDrag = null;
+    if (drag.moved) {
+      saveHistory();
+      renderAll();
+    }
+  };
+  canvas.addEventListener('pointerup', finishCanvasPointer);
+  canvas.addEventListener('pointercancel', finishCanvasPointer);
   $('#wbCanvas').addEventListener('dragover', event => { if (state.dragging) { event.preventDefault(); event.dataTransfer.dropEffect = state.dragging.id ? 'move' : 'copy'; } });
   $('#wbCanvas').addEventListener('drop', event => {
     event.preventDefault();
-    const target = event.target.closest('[data-wb-block]');
-    const index = target ? state.blocks.findIndex(block => block.id === target.dataset.wbBlock) : state.blocks.length;
+    const rect = canvas.getBoundingClientRect();
+    const position = {
+      x: Math.max(0, Math.min(94, ((event.clientX - rect.left) / Math.max(1, rect.width)) * 100)),
+      y: Math.max(0, Math.min(12000, event.clientY - rect.top)),
+    };
     const transfer = event.dataTransfer.getData('text/plain');
-    if (transfer.startsWith('new:')) addBlock(transfer.slice(4), index);
-    else if (transfer.startsWith('move:')) moveBlock(transfer.slice(5), index);
+    if (transfer.startsWith('new:')) addBlock(transfer.slice(4), state.blocks.length, position);
     state.dragging = null;
   });
-  $('#wbCanvas').addEventListener('dragend', () => { state.dragging = null; });
   $('#wbAssetInput').addEventListener('change', event => { addFiles(event.target.files); event.target.value = ''; });
   const drop = $('#wbAssetDrop');
   drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('drag-over'); });
