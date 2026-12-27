@@ -23,6 +23,12 @@
   status = 200
   force = true
 
+[[redirects]]
+  from = "/api/website-command"
+  to = "/.netlify/functions/website-command"
+  status = 200
+  force = true
+
 
 [[headers]]
   for = "/*"

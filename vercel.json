@@ -8,6 +8,9 @@
     },
     "api/deployment.js": {
       "maxDuration": 60
+    },
+    "api/website-command.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
