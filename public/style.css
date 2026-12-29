@@ -737,3 +737,44 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
  html{scroll-behavior:auto}
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* CODEX ACADEMY V6.0 — interactive cosmic dashboard */
+.cosmic-console{
+  position:relative;z-index:4;margin:0 0 15px;padding:17px 18px 12px;
+  border:1px solid #344b69;border-radius:19px;
+  background:radial-gradient(ellipse at 12% 0%,#255d7b35,transparent 48%),linear-gradient(145deg,#111c30f2,#090e1cf7 78%);
+  box-shadow:inset 0 1px #ffffff12,0 16px 42px #0003,0 0 34px #36cfff0a;
+  backdrop-filter:blur(22px) saturate(140%);
+}
+.cosmic-console-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:13px}
+.cosmic-kicker{font:800 9px/1.2 'Space Grotesk',sans-serif;letter-spacing:2px;color:#68eaff;text-shadow:0 0 16px #42dfff55}
+.cosmic-console-head h2{margin:5px 0 2px;font:700 clamp(18px,2vw,23px)/1.1 'Space Grotesk',sans-serif;letter-spacing:-.6px;color:#f1f7ff}
+.cosmic-console-head p{margin:0;color:#93a7c1;font:400 11px/1.4 Inter,sans-serif}
+.cosmic-performance{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:8px 11px;border:1px solid #42dfff38;border-radius:11px;background:#0b1d2cbd;box-shadow:inset 0 1px #ffffff0b}
+.cosmic-performance b{font:800 12px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums;color:#a5f5ff;white-space:nowrap}
+.cosmic-performance small{padding-left:8px;border-left:1px solid #46617a;color:#819bb4;font:800 8px 'Space Grotesk',sans-serif;letter-spacing:1px;white-space:nowrap}
+.cosmic-live-dot{width:7px;height:7px;border-radius:50%;background:#5dffc0;box-shadow:0 0 12px #5dffc0;animation:cosmic-pulse 1.8s infinite}
+@keyframes cosmic-pulse{50%{opacity:.38;box-shadow:0 0 3px #5dffc0}}
+.cosmic-mode-list{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:thin;scrollbar-color:#39577b transparent;overscroll-behavior-x:contain}
+.cosmic-mode-btn{display:flex;align-items:center;gap:9px;flex:1 0 132px;min-width:132px;min-height:52px;padding:8px 10px;border:1px solid #273a53;border-radius:12px;background:linear-gradient(145deg,#131e31,#0c1423);color:#cbd8eb;text-align:left;cursor:pointer;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s}
+.cosmic-mode-btn:hover{transform:translateY(-2px);border-color:#4b9aad;background:linear-gradient(145deg,#18283e,#111b2e)}
+.cosmic-mode-btn.active{border-color:#59eaff;background:linear-gradient(145deg,#133447,#172344);box-shadow:inset 0 1px #ffffff16,0 0 0 1px #4ce7ff20,0 0 22px #42dfff12;color:#f4fbff}
+.cosmic-mode-btn>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cosmic-mode-btn b{font:800 10px 'Space Grotesk',sans-serif;white-space:nowrap}
+.cosmic-mode-btn small{font:500 8px Inter,sans-serif;color:#8396b0;white-space:nowrap}
+.cosmic-mode-btn.active small{color:#8cbed0}
+.cosmic-mode-symbol{display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px;border:1px solid #ffffff17;border-radius:10px;background:#ffffff09;font-size:21px;line-height:1;text-shadow:0 0 12px currentColor}
+.milky-symbol,.andromeda-symbol{color:#93caff}.blackhole-symbol{color:#ffc18e}.sun-symbol{color:#ffd46e}.earth-symbol{color:#64e6bd}.sombrero-symbol{color:#edc7a2}.nebula-symbol{color:#c7a2ff}
+.cosmic-console-foot{display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #ffffff0b;color:#627893;font:800 7px 'Space Grotesk',sans-serif;letter-spacing:1.05px}
+.dash-welcome{background-image:radial-gradient(ellipse at 76% 50%,#17365c88 0%,transparent 43%),linear-gradient(112deg,#050a16 0%,#080e1d 52%,#09091a 100%);transition:background .35s ease}
+.dash-welcome:after{background:linear-gradient(90deg,#050a14bc 0%,#050a1450 45%,transparent 75%),repeating-linear-gradient(transparent 0 5px,#a3eaff08 5px 6px)}
+.dash-welcome[data-cosmic-mode="black-hole"]{background-image:radial-gradient(ellipse at 76% 50%,#4b1e1280 0%,#130d1b33 31%,transparent 56%),linear-gradient(112deg,#05070e,#0b0b17 58%,#130d16)}
+.dash-welcome[data-cosmic-mode="sun"]{background-image:radial-gradient(ellipse at 76% 50%,#8a3d0c66 0%,#29120c44 34%,transparent 58%),linear-gradient(112deg,#080b16,#11101a 60%,#1b100b)}
+.dash-welcome[data-cosmic-mode="earth"]{background-image:radial-gradient(ellipse at 76% 50%,#0b477d70 0%,#0c203c44 38%,transparent 60%),linear-gradient(112deg,#040a16,#071327 60%,#071d2a)}
+.dash-welcome[data-cosmic-mode="andromeda"],.dash-welcome[data-cosmic-mode="sombrero"]{background-image:radial-gradient(ellipse at 76% 50%,#44316c69 0%,#1b1c3c39 38%,transparent 60%),linear-gradient(112deg,#050a16,#0c1022 58%,#100d22)}
+.dash-welcome[data-cosmic-mode="nebula"]{background-image:radial-gradient(ellipse at 76% 50%,#4c1c7655 0%,#1b31514a 38%,transparent 60%),linear-gradient(112deg,#060916,#0c1124 55%,#160e27)}
+#field{z-index:1;opacity:1;mix-blend-mode:screen;filter:saturate(1.3) contrast(1.05)}
+@media(max-width:760px){.cosmic-console{padding:14px 12px 10px;border-radius:16px}.cosmic-console-head{align-items:flex-start}.cosmic-console-head p{max-width:205px}.cosmic-performance{padding:7px 8px;gap:6px}.cosmic-performance small{display:none}.cosmic-mode-btn{flex:0 0 132px;min-width:132px}.cosmic-console-foot{font-size:6px;letter-spacing:.65px}.cosmic-console-foot span:last-child{text-align:right}}
+@media(max-width:420px){.cosmic-console-head h2{font-size:17px}.cosmic-console-head p{font-size:10px;max-width:170px}.cosmic-performance{margin-top:5px}.cosmic-console-foot{flex-direction:column;gap:4px}.cosmic-console-foot span:last-child{text-align:left}}
+@media(prefers-reduced-motion:reduce){.cosmic-live-dot{animation:none}.cosmic-mode-btn{transition:none}}
