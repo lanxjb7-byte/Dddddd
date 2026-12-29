@@ -1259,7 +1259,8 @@ async function particles(){
  }
  const scene=new T.Scene();
  const camera=new T.PerspectiveCamera(42,1,.1,100);
- let zoomLevel=11.5,autoRotate=true,isDragging=false,lastDragX=0,lastDragY=0;
+ let zoomLevel=11.5,autoRotate=true,isDragging=false,isPinching=false,lastDragX=0,lastDragY=0,dragVelocityX=0,dragVelocityY=0;
+ const activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=zoomLevel;
  camera.position.z=zoomLevel;
  const isMobile=matchMedia('(max-width:760px)').matches;
  const nativeDpr=Math.max(1,window.devicePixelRatio||1);
@@ -1268,10 +1269,10 @@ async function particles(){
  renderer.setPixelRatio(renderDpr);
  renderer.setSize(Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight),false);
  const subjectObjects=[];
- const rotatingObjects=[];
  const fixedObjects=[];
  let currentMode='milky-way';
  let subjectScale=1,subjectX=3.25,subjectY=0;
+ let subjectRotationX=0,subjectRotationY=0,spinRate=.065,lastDragTime=0;
  const rand=(min=0,max=1)=>min+Math.random()*(max-min);
  const gaussian=()=>{
   const u=Math.max(1e-7,Math.random()),v=Math.random();
@@ -1284,25 +1285,31 @@ async function particles(){
   const material=new T.PointsMaterial({
    color:options.color??0x9bdcff,
    size:options.size??.025,
-   transparent:true,
+   transparent:options.transparent??true,
    opacity:options.opacity??.8,
    sizeAttenuation:true,
-   depthWrite:false,
-   blending:T.AdditiveBlending
+   depthWrite:options.depthWrite??false,
+   blending:options.blending??T.AdditiveBlending
   });
   const points=new T.Points(geometry,material);
   points.position.set(subjectX,subjectY,0);
   points.scale.setScalar(subjectScale);
   scene.add(points);
-  const record={object:points,axis:options.axis??'y',speed:options.speed??0};
   subjectObjects.push(points);
-  if(record.speed)rotatingObjects.push(record);
   return points;
  }
  function addFixed(values,options={}){
   const points=addPoints(values,{...options,speed:0});
   if(points){points.position.set(0,0,0);points.scale.setScalar(1);subjectObjects.pop();fixedObjects.push(points);}
   return points;
+ }
+ function applySubjectRotation(){
+  for(const object of subjectObjects){
+   const base=object.userData.codexBaseRotation||{x:0,y:0,z:0};
+   object.rotation.x=base.x+subjectRotationX;
+   object.rotation.y=base.y+subjectRotationY;
+   object.rotation.z=base.z;
+  }
  }
  function makeBackgroundStars(){
   const values=[],tiny=[],bright=[];
@@ -1365,45 +1372,104 @@ async function particles(){
   return values;
  }
  function makeBlackHole(){
-  const hot=[],gold=[],orange=[],red=[],outer=[],jetTop=[],jetBottom=[],photon=[],lens=[];
-  const count=isMobile?3400:6500;
-  for(let i=0;i<count;i++){
-   const r=rand(.78,2.72),a=rand(0,Math.PI*2),spiral=a+2.9/(r+.2);
-   const x=Math.cos(spiral)*r,z=Math.sin(spiral)*r;
-   const y=gaussian()*(.012+Math.max(0,2.05-r)*.022);
-   const pick=Math.random();
-   if(r<1.12||pick<.17)hot.push(x,y,z);
-   else if(r<1.65||pick<.48)gold.push(x,y,z);
-   else if(pick<.84)orange.push(x,y,z);
-   else red.push(x,y,z);
-   if(i%7===0)outer.push(Math.cos(a)*r*1.12,y*.35,Math.sin(a)*r*1.12);
+  // A layered, physically-inspired black-hole visualization: dark shadow,
+  // photon ring, lensed far-side arcs, turbulent accretion flow and polar jets.
+  const horizon=[],photonRing=[],lensedUpper=[],lensedLower=[];
+  const innerWhite=[],innerGold=[],midAmber=[],outerCrimson=[],outerDust=[];
+  const spiralRibbons=[],hotFilaments=[],jetBlue=[],jetViolet=[],jetCore=[],jetShock=[];
+  const mobile=isMobile;
+  const diskCount=mobile?7600:14200;
+  const horizonCount=mobile?4700:7600;
+
+  // The event-horizon shadow is deliberately opaque so the bright disk cannot
+  // leak through the centre as a generic particle cloud.
+  for(let i=0;i<horizonCount;i++){
+   const r=.565*Math.cbrt(Math.random()),y=rand(-1,1),a=rand(0,Math.PI*2),ring=Math.sqrt(1-y*y);
+   horizon.push(Math.cos(a)*ring*r,y*r,Math.sin(a)*ring*r);
   }
-  for(let i=0;i<1100;i++){
-   const a=rand(0,Math.PI*2),r=rand(.7,.84);
-   photon.push(Math.cos(a)*r,gaussian()*.009,Math.sin(a)*r);
+
+  // A thin, hot photon ring around the shadow.
+  for(let i=0;i<(mobile?760:1320);i++){
+   const a=rand(0,Math.PI*2),r=.665+gaussian()*.012;
+   photonRing.push(Math.cos(a)*r,gaussian()*.009,Math.sin(a)*r);
   }
-  for(let i=0;i<520;i++){
-   const a=rand(0,Math.PI*2),r=rand(1.6,2.35),bend=Math.sin(a*2)*.17;
-   lens.push(Math.cos(a)*r, bend+gaussian()*.012, Math.sin(a)*r);
+
+  // Gravitationally lensed arcs: the far side of the disk appears above and
+  // below the shadow, rather than as one flat doughnut.
+  for(let i=0;i<(mobile?950:1700);i++){
+   const a=rand(0,Math.PI*2),r=.82+gaussian()*.055;
+   const waviness=Math.sin(a*2.0)*.055+gaussian()*.018;
+   lensedUpper.push(Math.cos(a)*r,.47+waviness,Math.sin(a)*r);
+   lensedLower.push(Math.cos(a)*r,-.45-waviness*.78,Math.sin(a)*r);
   }
-  for(let i=0;i<520;i++){
-   const r=rand(.12,2.4),a=rand(0,Math.PI*2),w=rand(.012,.065)*(1-r/3);
-   jetTop.push(Math.cos(a)*w,r,Math.sin(a)*w);
-   jetBottom.push(Math.cos(a)*w,-r,Math.sin(a)*w);
+
+  // Broad accretion flow with a thin, hot inner edge and cooler red outer disk.
+  for(let i=0;i<diskCount;i++){
+   const u=Math.random();
+   const r=.76+Math.pow(u,.82)*2.55;
+   const a=rand(0,Math.PI*2);
+   const turbulence=gaussian()*(.009+r*.008);
+   const warp=Math.sin(a*3.2+r*4.4)*.018+Math.sin(a*7.0-r*2.7)*.009;
+   const angle=a+1.45/(r+.32)+Math.sin(a*2.4+r*1.3)*.045;
+   const x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+   const y=turbulence+warp;
+   const heat=Math.random();
+   if(r<1.08|| (r<1.3&&heat<.56))innerWhite.push(x,y,z);
+   else if(r<1.62|| (r<1.9&&heat<.37))innerGold.push(x,y,z);
+   else if(r<2.45||heat<.68)midAmber.push(x,y,z);
+   else outerCrimson.push(x,y,z);
+   if(i%4===0)outerDust.push(Math.cos(a)*r*rand(1.02,1.16),y*.42,Math.sin(a)*r*rand(1.02,1.16));
+   if(i%19===0)hotFilaments.push(x*rand(.985,1.015),y*1.45,z*rand(.985,1.015));
   }
-  addPoints(outer,{color:0x9AA9FF,size:.022,opacity:.32,speed:.065,axis:'y'});
-  addPoints(red,{color:0xE94A35,size:.027,opacity:.52,speed:.12,axis:'y'});
-  addPoints(orange,{color:0xFF762E,size:.032,opacity:.73,speed:.15,axis:'y'});
-  addPoints(gold,{color:0xFFBE58,size:.035,opacity:.88,speed:.18,axis:'y'});
-  addPoints(hot,{color:0xFFF1C8,size:.039,opacity:.98,speed:.2,axis:'y'});
-  addPoints(lens,{color:0xF5C99A,size:.018,opacity:.28,speed:.03,axis:'y'});
-  addPoints(photon,{color:0xF4FBFF,size:.031,opacity:.98,speed:.22,axis:'y'});
-  addPoints(jetTop,{color:0x8BDFFF,size:.026,opacity:.52,speed:.028,axis:'y'});
-  addPoints(jetBottom,{color:0xA99AFF,size:.025,opacity:.43,speed:.028,axis:'y'});
-  subjectObjects.forEach((object,index)=>{if(index>=subjectObjects.length-9)object.rotation.x=.2;});
+
+  // Narrow spiral lanes add a coherent accretion shape through the turbulent disk.
+  for(let arm=0;arm<4;arm++){
+   for(let i=0;i<(mobile?180:310);i++){
+    const t=i/((mobile?180:310)-1),r=.86+t*2.35;
+    const a=arm*Math.PI*.5+t*4.05+gaussian()*.065;
+    const y=gaussian()*(.012+r*.006)+Math.sin(t*17+arm)*.012;
+    spiralRibbons.push(Math.cos(a)*r,y,Math.sin(a)*r);
+   }
+  }
+
+  // Bipolar relativistic jets: narrow at the base, wider and more turbulent outward.
+  const jetCount=mobile?620:1080;
+  for(let i=0;i<jetCount;i++){
+   const t=rand(.08,2.65),a=rand(0,Math.PI*2),w=.018+t*.045;
+   const x=Math.cos(a)*w*rand(.2,1),z=Math.sin(a)*w*rand(.2,1);
+   const wobble=Math.sin(t*3.8+a*2)*.035*t;
+   jetBlue.push(x+wobble,t,z);
+   jetViolet.push(x*.78-wobble*.55,-t,z*.78);
+   if(i%2===0)jetCore.push(Math.cos(a)*w*.16,t*rand(.96,1.02),Math.sin(a)*w*.16);
+   if(i%5===0){
+    const shockA=rand(0,Math.PI*2),shockR=w*rand(1.7,2.8);
+    jetShock.push(Math.cos(shockA)*shockR,t,Math.sin(shockA)*shockR);
+    jetShock.push(Math.cos(shockA)*shockR,-t,Math.sin(shockA)*shockR);
+   }
+  }
+
+  // Shadow first: opaque points write depth, while all plasma is additive.
+  addPoints(horizon,{color:0x010207,size:.185,opacity:1,transparent:false,blending:1,depthWrite:true,speed:0});
+  addPoints(outerDust,{color:0x7D456A,size:.018,opacity:.17,speed:.045,axis:'y'});
+  addPoints(outerCrimson,{color:0xA92E45,size:.026,opacity:.42,speed:.075,axis:'y'});
+  addPoints(midAmber,{color:0xF05A2E,size:.031,opacity:.66,speed:.105,axis:'y'});
+  addPoints(innerGold,{color:0xFFAD4B,size:.036,opacity:.83,speed:.14,axis:'y'});
+  addPoints(innerWhite,{color:0xFFF0C4,size:.041,opacity:.98,speed:.17,axis:'y'});
+  addPoints(spiralRibbons,{color:0xFFF7E3,size:.035,opacity:.72,speed:.19,axis:'y'});
+  addPoints(hotFilaments,{color:0xFFB36A,size:.024,opacity:.47,speed:.16,axis:'y'});
+  addPoints(photonRing,{color:0xFFF6DC,size:.048,opacity:1,speed:.075,axis:'y'});
+  addPoints(lensedUpper,{color:0xE7D8FF,size:.033,opacity:.72,speed:.035,axis:'y'});
+  addPoints(lensedLower,{color:0xFFB97A,size:.028,opacity:.57,speed:.03,axis:'y'});
+  addPoints(jetShock,{color:0x9B9BFF,size:.022,opacity:.3,speed:.028,axis:'y'});
+  addPoints(jetBlue,{color:0x79DFFF,size:.032,opacity:.57,speed:.035,axis:'y'});
+  addPoints(jetViolet,{color:0xA89CFF,size:.03,opacity:.5,speed:.032,axis:'y'});
+  addPoints(jetCore,{color:0xE3F7FF,size:.026,opacity:.72,speed:.04,axis:'y'});
+
+  const layers=subjectObjects.slice(-15);
+  for(const object of layers)object.rotation.x=.24;
  }
  function makeSun(){
-  const surface=[],brightSurface=[],granules=[],corona=[],prominenceA=[],prominenceB=[],spicules=[];
+  const surface=[],brightSurface=[],granules=[],corona=[],prominenceA=[],prominenceB=[],spicules=[],sunspots=[];
   const surfaceCount=isMobile?2800:5200;
   for(let i=0;i<surfaceCount;i++){
    const y=rand(-1,1),a=rand(0,Math.PI*2),r=Math.sqrt(1-y*y),j=rand(.986,1.014);
@@ -1423,6 +1489,14 @@ async function particles(){
    prominenceA.push(Math.cos(a)*r,Math.sin(a)*r,gaussian()*w);
    prominenceB.push(Math.cos(a+Math.PI)*r*.94,Math.sin(a+Math.PI)*r*.94,gaussian()*w*.7);
   }
+  const spotCenters=[[-.42,.18], [.34,-.31], [1.12,.12], [-1.38,-.22]];
+  for(const [longitude,latitude] of spotCenters){
+   for(let i=0;i<34;i++){
+    const lon=longitude+gaussian()*.055,lat=latitude+gaussian()*.038;
+    const x=Math.cos(lat)*Math.cos(lon),y=Math.sin(lat),z=Math.cos(lat)*Math.sin(lon);
+    sunspots.push(x*.949,y*.949,z*.949);
+   }
+  }
   addPoints(corona,{color:0xFF6A1F,size:.03,opacity:.28,speed:.017,axis:'y'});
   addPoints(spicules,{color:0xFFD16A,size:.025,opacity:.44,speed:.033,axis:'y'});
   addPoints(prominenceA,{color:0xFF7B36,size:.035,opacity:.58,speed:.026,axis:'y'});
@@ -1430,6 +1504,7 @@ async function particles(){
   addPoints(surface,{color:0xF77A21,size:.043,opacity:.9,speed:.035,axis:'y'});
   addPoints(granules,{color:0xFFAE31,size:.035,opacity:.74,speed:.04,axis:'y'});
   addPoints(brightSurface,{color:0xFFE28A,size:.028,opacity:.66,speed:.038,axis:'y'});
+  addPoints(sunspots,{color:0x40130D,size:.062,opacity:1,transparent:false,blending:1,depthWrite:true,speed:0});
  }
  function pointInPolygon(point,polygon){
   const [x,y]=point;let inside=false;
@@ -1474,7 +1549,7 @@ async function particles(){
    const y=rand(-1,1),a=rand(0,Math.PI*2),r=Math.sqrt(1-y*y),d=rand(1.025,1.095);
    atmosphere.push(Math.cos(a)*r*d,y*d,Math.sin(a)*r*d);
   }
-  addPoints(atmosphere,{color:0x4EBBFF,size:.021,opacity:.28,speed:.015,axis:'y'});
+  addPoints(atmosphere,{color:0x4EBBFF,size:.024,opacity:.38,speed:.015,axis:'y'});
   addPoints(ocean,{color:0x0755A5,size:.035,opacity:.93,speed:.025,axis:'y'});
   addPoints(shallowOcean,{color:0x1CA6D8,size:.031,opacity:.7,speed:.028,axis:'y'});
   addPoints(forest,{color:0x328A56,size:.034,opacity:.94,speed:.032,axis:'y'});
@@ -1482,32 +1557,36 @@ async function particles(){
   addPoints(desert,{color:0xC6A06A,size:.033,opacity:.86,speed:.03,axis:'y'});
   addPoints(ice,{color:0xDDF3FF,size:.035,opacity:.94,speed:.026,axis:'y'});
   addPoints(cityLights,{color:0xFFD78C,size:.018,opacity:.42,speed:.032,axis:'y'});
-  addPoints(clouds,{color:0xE4F5FF,size:.026,opacity:.58,speed:.038,axis:'y'});
-  addPoints(highClouds,{color:0xFFFFFF,size:.021,opacity:.32,speed:.043,axis:'y'});
+  addPoints(clouds,{color:0xE4F5FF,size:.029,opacity:.64,speed:.038,axis:'y'});
+  addPoints(highClouds,{color:0xFFFFFF,size:.023,opacity:.38,speed:.043,axis:'y'});
  }
  function makeSombrero(){
   const disk=[],dust=[],bulge=[],halo=[];
-  for(let i=0;i<(isMobile?2200:3900);i++){
-   const r=rand(.95,3.1),a=rand(0,Math.PI*2),w=gaussian()*.025;
+  const diskCount=isMobile?3000:5200;
+  for(let i=0;i<diskCount;i++){
+   const r=rand(.78,3.25),a=rand(0,Math.PI*2),w=gaussian()*.023;
    disk.push(Math.cos(a)*r,w,Math.sin(a)*r);
-   if(i%5===0)dust.push(Math.cos(a+.025)*r,w*.5,Math.sin(a+.025)*r);
   }
-  for(let i=0;i<1500;i++){
-   const r=Math.pow(Math.random(),2)*1.05,a=rand(0,Math.PI*2);
-   bulge.push(Math.cos(a)*r,gaussian()*.18,Math.sin(a)*r);
+  for(let i=0;i<(isMobile?1250:2250);i++){
+   const r=rand(1.03,1.42),a=rand(0,Math.PI*2);
+   dust.push(Math.cos(a)*r,gaussian()*.012,Math.sin(a)*r);
   }
-  for(let i=0;i<800;i++){
-   const a=rand(0,Math.PI*2),r=rand(2.45,3.45);
-   halo.push(Math.cos(a)*r,gaussian()*.06,Math.sin(a)*r);
+  for(let i=0;i<2200;i++){
+   const r=Math.pow(Math.random(),2)*1.02,a=rand(0,Math.PI*2);
+   bulge.push(Math.cos(a)*r,gaussian()*.2,Math.sin(a)*r);
   }
-  addPoints(halo,{color:0xA6BFFF,size:.017,opacity:.24,speed:.018,axis:'y'});
-  addPoints(disk,{color:0xB8C9FF,size:.021,opacity:.38,speed:.052,axis:'y'});
-  addPoints(bulge,{color:0xFFE0A0,size:.04,opacity:.9,speed:.032,axis:'y'});
-  addPoints(disk,{color:0xF2D6A3,size:.025,opacity:.66,speed:.052,axis:'y'});
-  subjectObjects.forEach(p=>p.rotation.x=.26);
+  for(let i=0;i<1100;i++){
+   const a=rand(0,Math.PI*2),r=rand(2.4,3.55);
+   halo.push(Math.cos(a)*r,gaussian()*.085,Math.sin(a)*r);
+  }
+  addPoints(halo,{color:0xA6BFFF,size:.019,opacity:.28,speed:0,axis:'y'});
+  addPoints(disk,{color:0xB8C9FF,size:.022,opacity:.42,speed:0,axis:'y'});
+  addPoints(bulge,{color:0xFFE0A0,size:.043,opacity:.92,speed:0,axis:'y'});
+  addPoints(dust,{color:0x100D15,size:.064,opacity:1,transparent:false,blending:1,depthWrite:true,speed:0});
+  subjectObjects.forEach(p=>p.rotation.x=1.13);
  }
  function makeNebula(){
-  const crimson=[],magenta=[],blue=[],teal=[],brightStars=[],dust=[],filaments=[];
+  const crimson=[],magenta=[],blue=[],teal=[],brightStars=[],dust=[],filaments=[],trapezium=[];
   const clusters=[[-1.15,.18,.05,.48,.34,.28],[.2,.48,-.16,.58,.42,.32],[1.12,-.28,.1,.42,.55,.3],[-.24,-.52,-.22,.62,.3,.36]];
   const count=isMobile?3600:7000;
   for(let i=0;i<count;i++){
@@ -1525,6 +1604,10 @@ async function particles(){
   addPoints(dust,{color:0xFF9BBC,size:.018,opacity:.21,speed:.018,axis:'y'});
   addPoints(filaments,{color:0xA9B8FF,size:.021,opacity:.24,speed:.013,axis:'y'});
   addPoints(brightStars,{color:0xFFF3E6,size:.039,opacity:.92,speed:.016,axis:'y'});
+  for(const [x,y,z] of [[-.10,.04,.02],[.08,.10,-.04],[.13,-.06,.035],[-.045,-.12,-.02]]){
+   for(let i=0;i<52;i++)trapezium.push(x+gaussian()*.018,y+gaussian()*.018,z+gaussian()*.018);
+  }
+  addPoints(trapezium,{color:0xFFF7E4,size:.052,opacity:1,speed:.006,axis:'y'});
  }
  function clearSubject(){
   for(const object of subjectObjects){
@@ -1533,18 +1616,29 @@ async function particles(){
    object.material.dispose();
   }
   subjectObjects.length=0;
-  rotatingObjects.length=0;
  }
  function buildMode(mode){
-  clearSubject();currentMode=mode;
+  clearSubject();currentMode=mode;subjectRotationX=0;subjectRotationY=0;
   if(mode==='black-hole')makeBlackHole();
   else if(mode==='sun')makeSun();
   else if(mode==='earth')makeEarth();
-  else if(mode==='andromeda')spiralGalaxy({arms:2,count:isMobile?3900:6800,radius:2.95,twist:1.72,spread:.19,core:0xFFF1D9,arm:0x9BCBFF,secondary:0xC6A7FF,tilt:.52,barred:false});
+  else if(mode==='andromeda')spiralGalaxy({arms:2,count:isMobile?4700:8200,radius:3.2,twist:1.82,spread:.15,core:0xFFF1D9,arm:0x9BCBFF,secondary:0xC6A7FF,tilt:.58,barred:false});
   else if(mode==='sombrero')makeSombrero();
   else if(mode==='nebula')makeNebula();
-  else spiralGalaxy({arms:4,count:isMobile?3400:6100,radius:3.05,twist:1.25,spread:.12,core:0xFFE9B6,arm:0x73C9FF,secondary:0xA58FFF,tilt:.33,barred:true});
+  else spiralGalaxy({arms:4,count:isMobile?3900:6900,radius:3.1,twist:1.32,spread:.105,core:0xFFE9B6,arm:0x73C9FF,secondary:0xA58FFF,tilt:.38,barred:true});
   subjectObjects.forEach(object=>{object.userData.codexBaseRotation={x:object.rotation.x,y:object.rotation.y,z:object.rotation.z};});
+  spinRate=mode==='black-hole'?.095:mode==='earth'?.12:mode==='sun'?.085:mode==='nebula'?.035:.055;
+  applySubjectRotation();
+  const descriptions={
+   'milky-way':'Bima Sakti · spiral arms, star fields, and a luminous galactic core.',
+   'black-hole':'Black Hole · dark central shadow, bright photon ring, lensed disk, and polar jets.',
+   'sun':'Sun · layered solar surface, active prominences, corona, and sunspot regions.',
+   'earth':'Earth · blue oceans, continental regions, cloud bands, and atmospheric glow.',
+   'andromeda':'Andromeda · broad twin spiral arms, stellar halo, and a bright galactic core.',
+   'sombrero':'Sombrero Galaxy · edge-on disk, central bulge, and a dark dust lane.',
+   'nebula':'Orion Nebula · layered star-forming gas clouds and a bright central star cluster.'
+  };
+  const description=$('#cosmicModeDescription');if(description)description.textContent=descriptions[mode]||descriptions['milky-way'];
   hero.dataset.cosmicMode=mode;
   modeButtons.forEach(button=>{
    const selected=button.dataset.cosmicMode===mode;
@@ -1569,42 +1663,68 @@ async function particles(){
  window.addEventListener('resize',resize,{passive:true});
  let pointerX=0,pointerY=0,frame=0,visible=true,lastTime=0,fpsFrames=0,fpsStart=performance.now();
  function applyZoom(value){
-  zoomLevel=Math.max(8.2,Math.min(17,Number(value)||11.5));
+  zoomLevel=Math.max(6.8,Math.min(20,Number(value)||11.5));
   camera.position.z=zoomLevel;
   if(zoomControl&&Number(zoomControl.value)!==zoomLevel)zoomControl.value=String(zoomLevel);
   if(zoomOutput)zoomOutput.textContent=Math.round(11.5/zoomLevel*100)+'%';
  }
- function stopDragging(){
-  if(!isDragging)return;
-  isDragging=false;canvas.classList.remove('is-dragging');
+ function pointerDistance(){
+  const points=[...activePointers.values()];
+  if(points.length<2)return 0;
+  return Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y);
+ }
+ function finishPointer(event){
+  activePointers.delete(event.pointerId);
+  if(activePointers.size<2)isPinching=false;
+  if(activePointers.size===1){
+   const remaining=[...activePointers.values()][0];
+   lastDragX=remaining.x;lastDragY=remaining.y;isDragging=true;
+  }else if(activePointers.size===0){isDragging=false;canvas.classList.remove('is-dragging');}
  }
  canvas.addEventListener('pointerdown',event=>{
   if(event.button!==undefined&&event.button!==0)return;
   const rect=hero.getBoundingClientRect(),localX=event.clientX-rect.left;
-  if(localX<rect.width*.37||event.target!==canvas)return;
-  isDragging=true;lastDragX=event.clientX;lastDragY=event.clientY;
-  canvas.classList.add('is-dragging');
+  if(localX<rect.width*.30||event.target!==canvas)return;
+  activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
   try{canvas.setPointerCapture(event.pointerId);}catch{}
+  if(activePointers.size>=2){
+   isDragging=false;isPinching=true;dragVelocityX=0;dragVelocityY=0;pinchStartDistance=Math.max(1,pointerDistance());pinchStartZoom=zoomLevel;
+   canvas.classList.remove('is-dragging');
+  }else{
+   isDragging=true;isPinching=false;lastDragX=event.clientX;lastDragY=event.clientY;lastDragTime=performance.now();dragVelocityX=0;dragVelocityY=0;
+   canvas.classList.add('is-dragging');
+  }
   event.preventDefault();
  });
  canvas.addEventListener('pointermove',event=>{
   const rect=hero.getBoundingClientRect();
   pointerX=(event.clientX-rect.left)/Math.max(1,rect.width)-.5;
   pointerY=(event.clientY-rect.top)/Math.max(1,rect.height)-.5;
-  if(!isDragging)return;
+  if(activePointers.has(event.pointerId))activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(isPinching&&activePointers.size>=2){
+   const distance=pointerDistance();
+   applyZoom(pinchStartZoom+(pinchStartDistance-distance)*.024);
+   return;
+  }
+  if(!isDragging||!activePointers.has(event.pointerId))return;
   const dx=event.clientX-lastDragX,dy=event.clientY-lastDragY;
   lastDragX=event.clientX;lastDragY=event.clientY;
-  for(const object of subjectObjects){
-   object.rotation.y+=dx*.006;
-   object.rotation.x=Math.max(-1.25,Math.min(1.25,object.rotation.x+dy*.005));
-  }
+  const now=performance.now(),elapsed=Math.max(.008,(now-lastDragTime)/1000);lastDragTime=now;
+  const yaw=dx*.0062,pitch=dy*.0052;
+  subjectRotationY=(subjectRotationY+yaw)%(Math.PI*2);
+  subjectRotationX=Math.max(-1.45,Math.min(1.45,subjectRotationX+pitch));
+  dragVelocityX=yaw/elapsed;dragVelocityY=pitch/elapsed;
+  applySubjectRotation();
  },{passive:true});
- canvas.addEventListener('pointerup',stopDragging,{passive:true});
- canvas.addEventListener('pointercancel',stopDragging,{passive:true});
- canvas.addEventListener('lostpointercapture',stopDragging,{passive:true});
+ canvas.addEventListener('pointerup',finishPointer,{passive:true});
+ canvas.addEventListener('pointercancel',finishPointer,{passive:true});
+ canvas.addEventListener('lostpointercapture',finishPointer,{passive:true});
+ canvas.addEventListener('wheel',event=>{
+  event.preventDefault();applyZoom(zoomLevel+event.deltaY*.009);
+ },{passive:false});
  if(zoomControl){zoomControl.addEventListener('input',()=>applyZoom(zoomControl.value));applyZoom(zoomControl.value);}
  if(autoRotateButton){autoRotateButton.addEventListener('click',()=>{autoRotate=!autoRotate;autoRotateButton.setAttribute('aria-pressed',String(autoRotate));autoRotateButton.textContent='AUTO ROTATE · '+(autoRotate?'ON':'OFF');});}
- if(resetViewButton){resetViewButton.addEventListener('click',()=>{for(const object of subjectObjects){const base=object.userData.codexBaseRotation;if(base){object.rotation.x=base.x;object.rotation.y=base.y;object.rotation.z=base.z;}}pointerX=0;pointerY=0;applyZoom(11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
+ if(resetViewButton){resetViewButton.addEventListener('click',()=>{subjectRotationX=0;subjectRotationY=0;dragVelocityX=0;dragVelocityY=0;applySubjectRotation();pointerX=0;pointerY=0;applyZoom(11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
  hero.addEventListener('pointermove',event=>{
   const rect=hero.getBoundingClientRect();
   pointerX=(event.clientX-rect.left)/Math.max(1,rect.width)-.5;
@@ -1617,13 +1737,17 @@ async function particles(){
   lastTime=now;
   const drift=motion.matches?0:1;
   const parallax=innerWidth<760?.12:.28;
-  camera.position.x+=(pointerX*parallax-camera.position.x)*.018;
-  camera.position.y+=(-pointerY*parallax*.55-camera.position.y)*.018;
-  for(const record of rotatingObjects){
-   const {object,axis,speed}=record;
-   if(autoRotate)object.rotation[axis]+=speed*dt*drift;
+  if(!isDragging&&!isPinching){camera.position.x+=(pointerX*parallax-camera.position.x)*.018;camera.position.y+=(-pointerY*parallax*.55-camera.position.y)*.018;}
+  if(autoRotate&&!isDragging&&!isPinching){
+   subjectRotationY=(subjectRotationY+spinRate*dt*drift)%(Math.PI*2);
+   for(const object of fixedObjects)object.rotation.y+=.0008*dt*60*drift;
   }
-  if(autoRotate)for(const object of fixedObjects)object.rotation.y+=.0008*dt*60*drift;
+  if(!isDragging&&!isPinching&&(Math.abs(dragVelocityX)+Math.abs(dragVelocityY)>.003)){
+   subjectRotationY=(subjectRotationY+dragVelocityX*dt)%(Math.PI*2);
+   subjectRotationX=Math.max(-1.45,Math.min(1.45,subjectRotationX+dragVelocityY*dt));
+   const damping=Math.exp(-5.2*dt);dragVelocityX*=damping;dragVelocityY*=damping;
+  }
+  applySubjectRotation();
   fpsFrames++;
   if(now-fpsStart>=700){
    const fps=Math.round(fpsFrames*1000/(now-fpsStart));

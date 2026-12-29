@@ -43,8 +43,8 @@
       <section class="view active" id="view-dashboard">
         <section class="cosmic-console" aria-label="Codex Cosmic Explorer">
           <div class="cosmic-console-head">
-            <div><span class="cosmic-kicker">CODEX COSMIC ENGINE · V6.0 REALISM UPDATE</span><h2>Universe Explorer</h2><p>Pilih dunia kosmik untuk ditampilkan di dashboard.</p></div>
-            <div class="cosmic-performance" aria-live="polite"><span class="cosmic-live-dot"></span><b id="cosmicFps">FPS --</b><small>120 HZ READY</small></div>
+            <div><span class="cosmic-kicker">CODEX COSMIC ENGINE · V6.1 COSMIC ULTRA MAX</span><h2>Universe Explorer</h2><p id="cosmicModeDescription">Bima Sakti · spiral arms, star fields, and a luminous galactic core.</p></div>
+            <div class="cosmic-performance" aria-live="polite"><span class="cosmic-live-dot"></span><b id="cosmicFps">FPS --</b><small>DISPLAY-CAPPED · MAX 120 FPS*</small></div>
           </div>
           <div class="cosmic-mode-list" role="group" aria-label="Pilih bentuk objek kosmik">
             <button class="cosmic-mode-btn active" type="button" data-cosmic-mode="milky-way" aria-pressed="true"><span class="cosmic-mode-symbol milky-symbol">✧</span><span><b>Milky Way</b><small>Spiral galaxy</small></span></button>
@@ -55,7 +55,7 @@
             <button class="cosmic-mode-btn" type="button" data-cosmic-mode="sombrero" aria-pressed="false"><span class="cosmic-mode-symbol sombrero-symbol">⦿</span><span><b>Sombrero</b><small>Ring galaxy</small></span></button>
             <button class="cosmic-mode-btn" type="button" data-cosmic-mode="nebula" aria-pressed="false"><span class="cosmic-mode-symbol nebula-symbol">✦</span><span><b>Orion Nebula</b><small>Star nursery</small></span></button>
           </div>
-          <div class="cosmic-console-foot"><span>INTERACTIVE 3D COSMIC MODEL · DRAG TO ROTATE</span><span>ANIMATION FOLLOWS DEVICE REFRESH RATE · UP TO 120 FPS*</span></div>
+          <div class="cosmic-console-foot"><span>INTERACTIVE 3D MODEL · DRAG / SWIPE TO ORBIT · PINCH / SCROLL TO ZOOM</span><span>*FPS mengikuti refresh rate layar, browser, GPU, dan beban perangkat.</span></div>
         </section>
         <div class="dash-welcome" data-cosmic-mode="milky-way">
           <div class="welcome-copy">
@@ -68,8 +68,8 @@
           </div>
 <canvas id="field" aria-label="Interactive 3D cosmic object. Drag to rotate." role="img"></canvas>
 <div class="cosmic-view-controls" aria-label="Kontrol tampilan objek kosmik">
-  <span class="cosmic-drag-hint"><i></i> DRAG TO ROTATE</span>
-  <label class="cosmic-zoom-control" for="cosmicZoom"><span>ZOOM</span><input id="cosmicZoom" type="range" min="8.2" max="17" step="0.1" value="11.5" aria-label="Atur zoom objek kosmik"><output id="cosmicZoomValue" for="cosmicZoom">100%</output></label>
+  <span class="cosmic-drag-hint"><i></i> DRAG TO ORBIT · PINCH / SCROLL TO ZOOM</span>
+  <label class="cosmic-zoom-control" for="cosmicZoom"><span>ZOOM</span><input id="cosmicZoom" type="range" min="6.8" max="20" step="0.1" value="11.5" aria-label="Atur zoom objek kosmik"><output id="cosmicZoomValue" for="cosmicZoom">100%</output></label>
   <button id="cosmicAutoRotate" class="cosmic-control-btn" type="button" aria-pressed="true">AUTO ROTATE · ON</button>
   <button id="cosmicResetView" class="cosmic-control-btn cosmic-reset-btn" type="button">RESET VIEW</button>
 </div>

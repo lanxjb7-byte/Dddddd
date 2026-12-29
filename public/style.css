@@ -800,3 +800,60 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 @media(max-width:760px){.cosmic-view-controls{left:12px;right:12px;bottom:12px;gap:7px;padding:9px}.cosmic-drag-hint{font-size:7px}.cosmic-zoom-control{gap:6px}.cosmic-zoom-control input{width:74px}.cosmic-control-btn{font-size:7px;padding:0 8px}}
 @media(max-width:430px){.cosmic-view-controls{justify-content:space-between}.cosmic-drag-hint{width:100%;margin:0 0 1px}.cosmic-zoom-control{flex:1}.cosmic-zoom-control input{flex:1;min-width:48px}.cosmic-reset-btn{display:none}.dash-welcome{padding-bottom:92px}}
 @media(prefers-reduced-motion:reduce){.cosmic-drag-hint i{animation:none}}
+
+
+/* CODEX V6.0 COSMIC OPTICS — premium tactile controls and model-specific lighting. */
+.cosmic-console{border-color:#3b5577;background:radial-gradient(ellipse at 82% -20%,#4d70b738,transparent 43%),radial-gradient(ellipse at 8% 0%,#1a9db52c,transparent 42%),linear-gradient(145deg,#111b30f5,#080d19f7 82%);box-shadow:inset 0 1px #ffffff17,0 20px 52px #0005,0 0 42px #3acbff0c}
+.cosmic-console-head h2{letter-spacing:-.9px;text-shadow:0 4px 22px #64dfff20}
+.cosmic-mode-list{scroll-snap-type:x mandatory;scroll-padding-inline:4px;padding:4px 2px 11px}
+.cosmic-mode-btn{position:relative;overflow:hidden;scroll-snap-align:start;flex:0 0 146px;min-height:61px;border-color:#31415d;background:linear-gradient(145deg,#162238ed,#0a1221f5);box-shadow:inset 0 1px #ffffff0b,0 7px 20px #0002}
+.cosmic-mode-btn:after{content:"";position:absolute;inset:0;opacity:0;background:linear-gradient(115deg,transparent,#ffffff12,transparent);transform:translateX(-120%);transition:transform .5s,opacity .25s;pointer-events:none}
+.cosmic-mode-btn:hover:after,.cosmic-mode-btn.active:after{opacity:1;transform:translateX(120%)}
+.cosmic-mode-btn.active{border-color:#8ceaff;background:linear-gradient(145deg,#17445a,#202448 80%);box-shadow:inset 0 1px #ffffff20,0 0 0 1px #59eaff22,0 0 26px #42dfff20,0 9px 24px #0004}
+.cosmic-mode-symbol{position:relative;overflow:hidden;flex-basis:36px;width:36px;height:36px;border-radius:12px;font-size:0;border-color:#ffffff1c;box-shadow:inset 0 1px #ffffff28,0 4px 13px #0005}
+.cosmic-mode-symbol:before,.cosmic-mode-symbol:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.milky-symbol{background:radial-gradient(ellipse at 50% 50%,#fff8d7 0 4%,#ffe5b4 7%,transparent 16%),radial-gradient(ellipse at 52% 50%,#8f70ff77 0 22%,transparent 58%),#14213a}
+.milky-symbol:before{inset:8px 3px;border:2px solid #93dfff;transform:rotate(-26deg);border-radius:50%;box-shadow:0 0 8px #72baff}
+.milky-symbol:after{inset:12px 2px;border:1px solid #d4baff;transform:rotate(28deg);opacity:.8}
+.blackhole-symbol{background:radial-gradient(circle,#020208 0 25%,#fffae3 28% 32%,#ffb45e 36% 43%,#d74b2d 49% 55%,#29152c 63%,#0b1323 72%)}
+.blackhole-symbol:before{inset:-3px;border:1px solid #ffb36d;transform:rotate(-22deg) scaleY(.48);box-shadow:0 0 12px #ff8a45}
+.sun-symbol{background:radial-gradient(circle,#fffce0 0 12%,#fff3a6 23%,#ffad37 42%,#f14b22 64%,#461a2a 76%,#0d1425 78%);box-shadow:0 0 13px #ff983b33}
+.sun-symbol:before{inset:2px;border:1px solid #ffd58a;box-shadow:0 0 12px #ff8a2b;opacity:.7}
+.earth-symbol{background:radial-gradient(circle at 35% 30%,#a6ecff,#1b78c6 44%,#09264d 72%);border-radius:50%}
+.earth-symbol:before{inset:4px;background:linear-gradient(135deg,transparent 22%,#65c77a 23% 34%,transparent 35% 49%,#4da96a 50% 63%,transparent 64%);border-radius:50%;opacity:.9}
+.andromeda-symbol{background:radial-gradient(circle,#fff5d2 0 5%,#d7c5ff 12%,#7064bb55 28%,transparent 67%),#10182d}
+.andromeda-symbol:before{inset:4px;border:2px solid #b6a2ff;border-left-color:transparent;transform:rotate(-35deg) scaleY(.52);box-shadow:0 0 9px #9a83ff}
+.sombrero-symbol{background:radial-gradient(ellipse at center,#fff1d5 0 12%,#e6b98f 18% 27%,transparent 33%),#14192b}
+.sombrero-symbol:before{inset:10px 1px;border:2px solid #d7b58d;transform:rotate(-12deg);box-shadow:0 0 8px #e7b889}
+.nebula-symbol{background:radial-gradient(ellipse at 35% 40%,#ff7cae99,transparent 48%),radial-gradient(ellipse at 65% 62%,#639cffaa,transparent 53%),#13162c}
+.nebula-symbol:before{inset:5px;background:radial-gradient(circle at 50% 50%,#fff5dc 0 3%,transparent 9%);box-shadow:0 0 13px #bb83ff}
+.cosmic-mode-btn[data-cosmic-mode="black-hole"].active{border-color:#ffb77d;background:linear-gradient(145deg,#492b2c,#1b2035);box-shadow:inset 0 1px #fff2,0 0 0 1px #ff9c5b25,0 0 26px #ff874524}
+.cosmic-mode-btn[data-cosmic-mode="sun"].active{border-color:#ffd17a;background:linear-gradient(145deg,#49301f,#211b2d);box-shadow:inset 0 1px #fff2,0 0 24px #ffb33b22}
+.cosmic-mode-btn[data-cosmic-mode="earth"].active{border-color:#68d9ff;background:linear-gradient(145deg,#123c51,#15253d);box-shadow:inset 0 1px #fff2,0 0 24px #36baff22}
+.cosmic-view-controls{left:2.5%;right:2.5%;bottom:15px;gap:10px;padding:11px 13px;border-color:#83cfff4a;background:linear-gradient(110deg,#07101de8,#101a2feF 48%,#171026e8);box-shadow:inset 0 1px #ffffff19,0 15px 38px #0008,0 0 30px #5dcfff0b}
+.cosmic-drag-hint{font-size:8px;letter-spacing:1.1px}
+.cosmic-zoom-control input{accent-color:#74eaff;filter:drop-shadow(0 0 4px #58dfff66)}
+.cosmic-control-btn{min-height:33px;border-radius:9px;padding-inline:12px;background:linear-gradient(135deg,#183b53,#202342);box-shadow:inset 0 1px #ffffff16,0 4px 12px #0003}
+.cosmic-reset-btn{background:linear-gradient(135deg,#3c2859,#24203e)}
+#field{filter:saturate(1.42) contrast(1.1) brightness(1.04)}
+#field.is-dragging{cursor:grabbing}
+.dash-welcome[data-cosmic-mode="black-hole"]{background-image:radial-gradient(ellipse at 76% 48%,#a94c2633 0%,#39214522 23%,transparent 52%),radial-gradient(ellipse at 77% 48%,#07030c 0%,transparent 13%),linear-gradient(112deg,#03050b,#0b0a16 56%,#160e19)}
+.dash-welcome[data-cosmic-mode="black-hole"]:after{background:radial-gradient(ellipse at 76% 48%,transparent 0 15%,#ff9a4c0b 23%,transparent 39%),linear-gradient(90deg,#050a14c8 0%,#050a1450 43%,transparent 73%),repeating-linear-gradient(transparent 0 5px,#a3eaff06 5px 6px)}
+@media(max-width:760px){.cosmic-mode-btn{flex-basis:139px;min-height:58px}.cosmic-view-controls{left:10px;right:10px;bottom:10px;padding:9px 10px;gap:7px}.cosmic-control-btn{min-height:31px;padding-inline:9px}}
+@media(max-width:430px){.cosmic-mode-btn{flex-basis:132px}.cosmic-view-controls{gap:6px}.cosmic-drag-hint{font-size:6.7px}.cosmic-control-btn{font-size:6.5px;padding-inline:7px}}
+@media(prefers-reduced-motion:reduce){.cosmic-mode-btn:after{display:none}}
+
+
+/* CODEX V6.1 COSMIC ULTRA MAX — clarity, tactile focus and compact-screen polish. */
+#cosmicModeDescription{max-width:720px;min-height:16px;color:#a8bdd6!important;font-size:11px!important;line-height:1.5!important;text-wrap:pretty}
+.cosmic-console-foot span:last-child{max-width:52%;text-align:right;line-height:1.45}
+.cosmic-performance small{color:#9db3cc}
+.cosmic-mode-btn:focus-visible,.cosmic-control-btn:focus-visible,.cosmic-zoom-control input:focus-visible{outline:2px solid #73eaff;outline-offset:3px}
+.cosmic-mode-btn:active{transform:scale(.975)}
+.cosmic-control-btn:active{transform:translateY(1px) scale(.98)}
+#field{touch-action:none;user-select:none;-webkit-user-select:none}
+.dash-welcome[data-cosmic-mode="milky-way"]{background-image:radial-gradient(ellipse at 76% 48%,#3353a35a 0%,#151e4524 27%,transparent 54%),linear-gradient(112deg,#030710,#091126 58%,#100b20)}
+.dash-welcome[data-cosmic-mode="andromeda"]{background-image:radial-gradient(ellipse at 76% 48%,#7762c45c 0%,#2b1d5133 32%,transparent 56%),linear-gradient(112deg,#040711,#10112a 58%,#160d24)}
+.dash-welcome[data-cosmic-mode="sombrero"]{background-image:radial-gradient(ellipse at 76% 48%,#9b785044 0%,#34251d2b 34%,transparent 57%),linear-gradient(112deg,#07080e,#17121b 58%,#0d0d18)}
+@media(max-width:760px){#cosmicModeDescription{font-size:10px!important;max-width:220px}.cosmic-console-foot span:last-child{max-width:none;text-align:left}}
+@media(max-width:430px){.cosmic-console-foot{font-size:6px;letter-spacing:.45px}.cosmic-console-foot span:last-child{font-size:6px}}
