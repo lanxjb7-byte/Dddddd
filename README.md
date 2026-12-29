@@ -240,3 +240,17 @@ Key CREATE WEBSITE PRO tetap memakai secret yang sebelumnya dipakai oleh endpoin
 The dashboard Cosmic Explorer includes seven interactive procedural astronomy scenes: Milky Way, Black Hole, Sun, Earth, Andromeda, Sombrero Galaxy, and Orion Nebula. Drag across the visualization area to rotate the selected scene, use the zoom slider to move the camera, toggle auto-rotation, or reset the view. Scene detail and renderer pixel ratio are adjusted for smaller screens and slower devices. Animation uses `requestAnimationFrame` and follows the display/browser refresh rate; 120 FPS is only attainable on compatible displays and hardware.
 
 The scenes are stylized procedural particle simulations, not scientific volumetric reconstructions or exact astronomical photographs.
+
+## CODEX V6.0 — COSMIC OPTICS UPDATE
+- Black Hole diperbarui dengan event-horizon shadow gelap, photon ring, gravitational-lensing arcs, piringan akresi berlapis warna, filamen plasma, dan jet bipolar.
+- Semua model kosmik dapat diputar dengan drag atau swipe; putaran memiliki inertia ringan agar terasa lebih natural.
+- Zoom mendukung slider, scroll mouse, dan pinch dua jari di layar sentuh.
+- Tombol Auto Rotate dan Reset View tetap tersedia. Kualitas render menyesuaikan performa perangkat dan FPS aktual mengikuti refresh rate layar.
+- 120 FPS adalah batas target; frame rate aktual tergantung refresh rate display, browser, GPU, dan beban perangkat.
+
+
+## CODEX ACADEMY V6.1 — COSMIC ULTRA MAX
+
+This revision upgrades the dashboard's seven interactive Three.js point-cloud scenes: Milky Way, Black Hole, Sun, Earth, Andromeda, Sombrero Galaxy, and Orion Nebula. It adds a denser black-hole shadow and photon ring, sunspot clusters, richer Earth atmosphere/cloud layers, a stronger edge-on Sombrero dust lane, and a compact bright Trapezium cluster in Orion.
+
+The orbit controls now apply a coherent rotation offset across all layers of the selected object. Drag/swipe inertia is time-based so motion is less dependent on a 60/90/120 Hz display. Pinch/scroll zoom, auto-rotate, and reset controls remain available. The FPS display reports observed browser frame rate; 120 FPS is only possible when the display, browser, GPU, and workload support it. The visualizations are procedural educational approximations, not literal scientific renderings.
