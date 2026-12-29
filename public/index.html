@@ -43,7 +43,7 @@
       <section class="view active" id="view-dashboard">
         <section class="cosmic-console" aria-label="Codex Cosmic Explorer">
           <div class="cosmic-console-head">
-            <div><span class="cosmic-kicker">CODEX COSMIC ENGINE · V6.0</span><h2>Universe Explorer</h2><p>Pilih dunia kosmik untuk ditampilkan di dashboard.</p></div>
+            <div><span class="cosmic-kicker">CODEX COSMIC ENGINE · V6.0 REALISM UPDATE</span><h2>Universe Explorer</h2><p>Pilih dunia kosmik untuk ditampilkan di dashboard.</p></div>
             <div class="cosmic-performance" aria-live="polite"><span class="cosmic-live-dot"></span><b id="cosmicFps">FPS --</b><small>120 HZ READY</small></div>
           </div>
           <div class="cosmic-mode-list" role="group" aria-label="Pilih bentuk objek kosmik">
@@ -55,7 +55,7 @@
             <button class="cosmic-mode-btn" type="button" data-cosmic-mode="sombrero" aria-pressed="false"><span class="cosmic-mode-symbol sombrero-symbol">⦿</span><span><b>Sombrero</b><small>Ring galaxy</small></span></button>
             <button class="cosmic-mode-btn" type="button" data-cosmic-mode="nebula" aria-pressed="false"><span class="cosmic-mode-symbol nebula-symbol">✦</span><span><b>Orion Nebula</b><small>Star nursery</small></span></button>
           </div>
-          <div class="cosmic-console-foot"><span>REAL-TIME 3D PARTICLE SIMULATION</span><span>ANIMATION FOLLOWS YOUR DISPLAY REFRESH RATE · UP TO 120 FPS*</span></div>
+          <div class="cosmic-console-foot"><span>INTERACTIVE 3D COSMIC MODEL · DRAG TO ROTATE</span><span>ANIMATION FOLLOWS DEVICE REFRESH RATE · UP TO 120 FPS*</span></div>
         </section>
         <div class="dash-welcome" data-cosmic-mode="milky-way">
           <div class="welcome-copy">
@@ -66,7 +66,14 @@
 <p>Learn coding with your personal AI mentor.<br>Practice, build, and level up your skills.</p>
             <div class="welcome-actions"><button class="welcome-chip" data-go="learn"><i data-lucide="book-open"></i> Explore Courses</button><button class="welcome-chip" data-go="playground"><i data-lucide="terminal"></i> Start Projects</button></div>
           </div>
-<canvas id="field" aria-hidden="true"></canvas><i class="frame"></i>
+<canvas id="field" aria-label="Interactive 3D cosmic object. Drag to rotate." role="img"></canvas>
+<div class="cosmic-view-controls" aria-label="Kontrol tampilan objek kosmik">
+  <span class="cosmic-drag-hint"><i></i> DRAG TO ROTATE</span>
+  <label class="cosmic-zoom-control" for="cosmicZoom"><span>ZOOM</span><input id="cosmicZoom" type="range" min="8.2" max="17" step="0.1" value="11.5" aria-label="Atur zoom objek kosmik"><output id="cosmicZoomValue" for="cosmicZoom">100%</output></label>
+  <button id="cosmicAutoRotate" class="cosmic-control-btn" type="button" aria-pressed="true">AUTO ROTATE · ON</button>
+  <button id="cosmicResetView" class="cosmic-control-btn cosmic-reset-btn" type="button">RESET VIEW</button>
+</div>
+<i class="frame"></i>
         </div>
 <h2 class="divider">Quick Access</h2>
         <div class="dash-feature-grid">

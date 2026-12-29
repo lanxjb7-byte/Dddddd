@@ -1243,6 +1243,10 @@ async function particles(){
  if(!canvas||!hero)return;
  const modeButtons=$$('.cosmic-mode-btn');
  const fpsLabel=$('#cosmicFps');
+ const zoomControl=$('#cosmicZoom');
+ const zoomOutput=$('#cosmicZoomValue');
+ const autoRotateButton=$('#cosmicAutoRotate');
+ const resetViewButton=$('#cosmicResetView');
  let T,renderer;
  try{
   T=await import('./three.js');
@@ -1255,7 +1259,8 @@ async function particles(){
  }
  const scene=new T.Scene();
  const camera=new T.PerspectiveCamera(42,1,.1,100);
- camera.position.z=11.5;
+ let zoomLevel=11.5,autoRotate=true,isDragging=false,lastDragX=0,lastDragY=0;
+ camera.position.z=zoomLevel;
  const isMobile=matchMedia('(max-width:760px)').matches;
  const nativeDpr=Math.max(1,window.devicePixelRatio||1);
  let renderDpr=Math.min(nativeDpr,isMobile?1.15:1.45);
@@ -1312,36 +1317,44 @@ async function particles(){
   addFixed(tiny,{color:0xb4c9ff,size:.012,opacity:.36});
   addFixed(bright,{color:0xdaf5ff,size:.035,opacity:.78});
  }
- function spiralGalaxy({arms=4,count=3600,radius=3.05,twist=1.3,spread=.12,core=0xFFF0C2,arm=0x74CFFF,secondary=0xBBA7FF,tilt=.28}){
-  const armValues=[],coreValues=[],dustValues=[],sparkValues=[];
-  const coreCount=Math.round(count*.22),armCount=count-coreCount;
+ function spiralGalaxy({arms=4,count=5200,radius=3.05,twist=1.3,spread=.12,core=0xFFF0C2,arm=0x74CFFF,secondary=0xBBA7FF,tilt=.28,barred=true}){
+  const armValues=[],blueValues=[],violetValues=[],roseValues=[],coreValues=[],dustValues=[],sparkValues=[],barValues=[],haloValues=[];
+  const coreCount=Math.round(count*.2),armCount=count-coreCount;
   for(let i=0;i<armCount;i++){
    const r=Math.sqrt(Math.random())*radius;
    const armIndex=i%arms;
-   const angle=armIndex*Math.PI*2/arms+r*twist+gaussian()*(spread*(.35+r*.16));
-   const x=Math.cos(angle)*r;
-   const z=Math.sin(angle)*r;
-   const y=gaussian()*(.025+r*.035);
-   armValues.push(x,y,z);
-   if(i%8===0){const bend=angle+.12;dustValues.push(Math.cos(bend)*r, y*.85, Math.sin(bend)*r);}
-   if(i%17===0)sparkValues.push(x*1.012,y*1.08,z*1.012);
+   const angle=armIndex*Math.PI*2/arms+r*twist+gaussian()*(spread*(.32+r*.2));
+   const x=Math.cos(angle)*r,z=Math.sin(angle)*r,y=gaussian()*(.018+r*.033);
+   const target=armIndex%4===0?blueValues:armIndex%4===1?violetValues:armIndex%4===2?roseValues:armValues;
+   target.push(x,y,z);
+   if(i%5===0){const laneAngle=angle+.035;dustValues.push(Math.cos(laneAngle)*r,y*.55,Math.sin(laneAngle)*r);}
+   if(i%13===0)sparkValues.push(x*1.008,y*1.16,z*1.008);
   }
   for(let i=0;i<coreCount;i++){
-   const r=Math.pow(Math.random(),2.1)*.88;
-   const a=rand(0,Math.PI*2);
-   coreValues.push(Math.cos(a)*r,gaussian()*.1,Math.sin(a)*r);
+   const r=Math.pow(Math.random(),2.25)*.88,a=rand(0,Math.PI*2);
+   coreValues.push(Math.cos(a)*r,gaussian()*.095,Math.sin(a)*r);
   }
-  addPoints(armValues,{color:arm,size:.024,opacity:.76,speed:.035,axis:'y'});
-  addPoints(dustValues,{color:secondary,size:.016,opacity:.32,speed:.039,axis:'y'});
-  addPoints(sparkValues,{color:0xE7F7FF,size:.031,opacity:.88,speed:.035,axis:'y'});
-  addPoints(coreValues,{color:core,size:.04,opacity:.94,speed:.024,axis:'y'});
-  const halo=[];
-  for(let i=0;i<260;i++){
-   const a=rand(0,Math.PI*2),r=rand(.16,1.02);
-   halo.push(Math.cos(a)*r,gaussian()*.08,Math.sin(a)*r);
+  if(barred){
+   for(let i=0;i<Math.round(count*.075);i++){
+    const x=rand(-1.25,1.25),z=gaussian()*.19,y=gaussian()*.045;
+    const taper=1-Math.abs(x)/1.45;
+    barValues.push(x,y,z*taper);
+   }
   }
-  addPoints(halo,{color:0xF0B980,size:.027,opacity:.35,speed:.02,axis:'y'});
-  subjectObjects.slice(-5).forEach(p=>p.rotation.x=tilt);
+  for(let i=0;i<Math.round(count*.16);i++){
+   const a=rand(0,Math.PI*2),r=rand(radius*.72,radius*1.18),h=gaussian()*.28;
+   haloValues.push(Math.cos(a)*r,h,Math.sin(a)*r);
+  }
+  addPoints(haloValues,{color:0x5E86C8,size:.022,opacity:.19,speed:.009,axis:'y'});
+  addPoints(armValues,{color:arm,size:.027,opacity:.66,speed:.026,axis:'y'});
+  addPoints(blueValues,{color:0x73D9FF,size:.026,opacity:.72,speed:.031,axis:'y'});
+  addPoints(violetValues,{color:secondary,size:.024,opacity:.59,speed:.029,axis:'y'});
+  addPoints(roseValues,{color:0xFF9BCB,size:.021,opacity:.35,speed:.025,axis:'y'});
+  addPoints(dustValues,{color:0x455177,size:.017,opacity:.34,speed:.035,axis:'y'});
+  addPoints(sparkValues,{color:0xE6F8FF,size:.033,opacity:.9,speed:.038,axis:'y'});
+  addPoints(coreValues,{color:core,size:.046,opacity:.96,speed:.019,axis:'y'});
+  if(barValues.length)addPoints(barValues,{color:0xFFD8A1,size:.037,opacity:.76,speed:.017,axis:'y'});
+  subjectObjects.slice(-9).forEach(object=>object.rotation.x=tilt);
  }
  function sphereCloud(count,radius,options={}){
   const values=[];
@@ -1352,67 +1365,125 @@ async function particles(){
   return values;
  }
  function makeBlackHole(){
-  const hot=[],warm=[],outer=[],jetTop=[],jetBottom=[],photon=[];
-  const count=isMobile?2400:4300;
+  const hot=[],gold=[],orange=[],red=[],outer=[],jetTop=[],jetBottom=[],photon=[],lens=[];
+  const count=isMobile?3400:6500;
   for(let i=0;i<count;i++){
-   const r=rand(.78,2.65),a=rand(0,Math.PI*2),spiral=a+(2.4/(r+.18));
+   const r=rand(.78,2.72),a=rand(0,Math.PI*2),spiral=a+2.9/(r+.2);
    const x=Math.cos(spiral)*r,z=Math.sin(spiral)*r;
-   const y=gaussian()*(.022+Math.max(0,1.9-r)*.018);
-   const item=[x,y,z];
-   if(r<1.2||Math.random()<.24)hot.push(...item);else warm.push(...item);
-   if(i%9===0)outer.push(Math.cos(a)*r*1.04,y*.5,Math.sin(a)*r*1.04);
+   const y=gaussian()*(.012+Math.max(0,2.05-r)*.022);
+   const pick=Math.random();
+   if(r<1.12||pick<.17)hot.push(x,y,z);
+   else if(r<1.65||pick<.48)gold.push(x,y,z);
+   else if(pick<.84)orange.push(x,y,z);
+   else red.push(x,y,z);
+   if(i%7===0)outer.push(Math.cos(a)*r*1.12,y*.35,Math.sin(a)*r*1.12);
   }
-  for(let i=0;i<620;i++){
-   const a=rand(0,Math.PI*2),r=rand(.68,.79);
-   photon.push(Math.cos(a)*r,gaussian()*.012,Math.sin(a)*r);
+  for(let i=0;i<1100;i++){
+   const a=rand(0,Math.PI*2),r=rand(.7,.84);
+   photon.push(Math.cos(a)*r,gaussian()*.009,Math.sin(a)*r);
   }
-  for(let i=0;i<330;i++){
-   const r=rand(.15,2.1),a=rand(0,Math.PI*2),w=rand(.018,.09);
+  for(let i=0;i<520;i++){
+   const a=rand(0,Math.PI*2),r=rand(1.6,2.35),bend=Math.sin(a*2)*.17;
+   lens.push(Math.cos(a)*r, bend+gaussian()*.012, Math.sin(a)*r);
+  }
+  for(let i=0;i<520;i++){
+   const r=rand(.12,2.4),a=rand(0,Math.PI*2),w=rand(.012,.065)*(1-r/3);
    jetTop.push(Math.cos(a)*w,r,Math.sin(a)*w);
    jetBottom.push(Math.cos(a)*w,-r,Math.sin(a)*w);
   }
-  addPoints(outer,{color:0x9BB8FF,size:.02,opacity:.36,speed:.11,axis:'y'});
-  addPoints(warm,{color:0xFF6D32,size:.031,opacity:.78,speed:.17,axis:'y'});
-  addPoints(hot,{color:0xFFF1C4,size:.038,opacity:.95,speed:.19,axis:'y'});
-  addPoints(photon,{color:0xE7F8FF,size:.029,opacity:.9,speed:.22,axis:'y'});
-  addPoints(jetTop,{color:0x83D9FF,size:.024,opacity:.45,speed:.035,axis:'y'});
-  addPoints(jetBottom,{color:0xA18DFF,size:.024,opacity:.38,speed:.035,axis:'y'});
-  subjectObjects.forEach((p,i)=>{if(i>=subjectObjects.length-6)p.rotation.x=.22;});
+  addPoints(outer,{color:0x9AA9FF,size:.022,opacity:.32,speed:.065,axis:'y'});
+  addPoints(red,{color:0xE94A35,size:.027,opacity:.52,speed:.12,axis:'y'});
+  addPoints(orange,{color:0xFF762E,size:.032,opacity:.73,speed:.15,axis:'y'});
+  addPoints(gold,{color:0xFFBE58,size:.035,opacity:.88,speed:.18,axis:'y'});
+  addPoints(hot,{color:0xFFF1C8,size:.039,opacity:.98,speed:.2,axis:'y'});
+  addPoints(lens,{color:0xF5C99A,size:.018,opacity:.28,speed:.03,axis:'y'});
+  addPoints(photon,{color:0xF4FBFF,size:.031,opacity:.98,speed:.22,axis:'y'});
+  addPoints(jetTop,{color:0x8BDFFF,size:.026,opacity:.52,speed:.028,axis:'y'});
+  addPoints(jetBottom,{color:0xA99AFF,size:.025,opacity:.43,speed:.028,axis:'y'});
+  subjectObjects.forEach((object,index)=>{if(index>=subjectObjects.length-9)object.rotation.x=.2;});
  }
  function makeSun(){
-  const surface=sphereCloud(isMobile?1900:3400,.91,{jitter:.012});
-  const flare=[],corona=[],inner=[];
-  for(let i=0;i<(isMobile?900:1800);i++){
-   const a=rand(0,Math.PI*2),r=rand(.98,1.8),z=rand(-.5,.5);
-   const x=Math.cos(a)*r,y=Math.sin(a)*r;
-   corona.push(x,y,z*.48);
-   if(i%3===0)flare.push(x*rand(1,1.2),y*rand(1,1.2),z*.5);
+  const surface=[],brightSurface=[],granules=[],corona=[],prominenceA=[],prominenceB=[],spicules=[];
+  const surfaceCount=isMobile?2800:5200;
+  for(let i=0;i<surfaceCount;i++){
+   const y=rand(-1,1),a=rand(0,Math.PI*2),r=Math.sqrt(1-y*y),j=rand(.986,1.014);
+   const p=[Math.cos(a)*r*.94*j,y*.94*j,Math.sin(a)*r*.94*j];
+   surface.push(...p);
+   if(i%4===0)brightSurface.push(...p);
+   if(i%2===0)granules.push(...sphereCloud(1,.94,{jitter:.014}));
   }
-  inner.push(...sphereCloud(750,.72,{jitter:.04}));
-  addPoints(corona,{color:0xFF7B24,size:.029,opacity:.3,speed:.025,axis:'y'});
-  addPoints(flare,{color:0xFFD36E,size:.024,opacity:.48,speed:.04,axis:'y'});
-  addPoints(surface,{color:0xFFB42E,size:.043,opacity:.98,speed:.075,axis:'y'});
-  addPoints(inner,{color:0xFFF2A6,size:.031,opacity:.82,speed:.075,axis:'y'});
+  for(let i=0;i<(isMobile?1300:2600);i++){
+   const a=rand(0,Math.PI*2),r=rand(.94,1.78),z=gaussian()*.15;
+   const x=Math.cos(a)*r,y=Math.sin(a)*r;
+   corona.push(x,y,z);
+   if(i%4===0)spicules.push(x*rand(1.02,1.22),y*rand(1.02,1.22),z*.7);
+  }
+  for(let i=0;i<280;i++){
+   const a=rand(-.4,.55),r=rand(.82,1.35),w=rand(.035,.11);
+   prominenceA.push(Math.cos(a)*r,Math.sin(a)*r,gaussian()*w);
+   prominenceB.push(Math.cos(a+Math.PI)*r*.94,Math.sin(a+Math.PI)*r*.94,gaussian()*w*.7);
+  }
+  addPoints(corona,{color:0xFF6A1F,size:.03,opacity:.28,speed:.017,axis:'y'});
+  addPoints(spicules,{color:0xFFD16A,size:.025,opacity:.44,speed:.033,axis:'y'});
+  addPoints(prominenceA,{color:0xFF7B36,size:.035,opacity:.58,speed:.026,axis:'y'});
+  addPoints(prominenceB,{color:0xFFB24F,size:.028,opacity:.4,speed:.021,axis:'y'});
+  addPoints(surface,{color:0xF77A21,size:.043,opacity:.9,speed:.035,axis:'y'});
+  addPoints(granules,{color:0xFFAE31,size:.035,opacity:.74,speed:.04,axis:'y'});
+  addPoints(brightSurface,{color:0xFFE28A,size:.028,opacity:.66,speed:.038,axis:'y'});
+ }
+ function pointInPolygon(point,polygon){
+  const [x,y]=point;let inside=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+   const [xi,yi]=polygon[i],[xj,yj]=polygon[j];
+   const hit=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+1e-9)+xi);
+   if(hit)inside=!inside;
+  }
+  return inside;
  }
  function makeEarth(){
-  const ocean=[],land=[],clouds=[],atmosphere=[];
-  const count=isMobile?2800:4700;
+  const ocean=[],shallowOcean=[],forest=[],grass=[],desert=[],ice=[],clouds=[],highClouds=[],cityLights=[],atmosphere=[];
+  const continents=[
+   [[-168,70],[-150,62],[-137,58],[-130,51],[-124,47],[-124,39],[-117,32],[-106,24],[-98,17],[-83,9],[-77,8],[-80,25],[-95,30],[-105,42],[-115,53],[-128,59],[-145,67]],
+   [[-74,60],[-52,60],[-39,73],[-46,82],[-62,84],[-72,75]],
+   [[-82,12],[-70,10],[-60,5],[-49,-3],[-44,-17],[-51,-28],[-57,-39],[-68,-55],[-75,-40],[-79,-18]],
+   [[-12,36],[5,37],[27,31],[39,12],[49,-12],[39,-34],[20,-35],[10,-27],[-1,-5],[-15,15]],
+   [[-10,36],[-8,54],[5,60],[19,70],[39,70],[55,58],[75,57],[88,69],[110,73],[137,69],[159,60],[177,52],[160,42],[142,37],[128,30],[122,20],[106,8],[95,9],[82,7],[70,23],[58,25],[48,40],[35,39],[28,48],[16,46],[8,42]],
+   [[112,-11],[130,-10],[146,-17],[154,-27],[146,-39],[130,-44],[116,-34]],
+   [[-180,-68],[-135,-72],[-90,-70],[-45,-73],[0,-70],[45,-73],[90,-70],[135,-72],[180,-68],[150,-82],[80,-84],[0,-82],[-80,-84],[-150,-82]]
+  ];
+  const count=isMobile?6100:10800;
   for(let i=0;i<count;i++){
-   const y=rand(-1,1),lon=rand(-Math.PI,Math.PI),lat=Math.asin(y),r=Math.sqrt(1-y*y);
-   const x=Math.cos(lon)*r,z=Math.sin(lon)*r;
-   const continent=Math.sin(lon*2.15+Math.sin(lat*3.4))*.48+Math.cos(lon*4.1-lat*2.4)*.25+Math.sin(lat*5.3+lon)*.24;
-   const p=[x*.98,y*.98,z*.98];
-   if(continent>.34)land.push(...p);else ocean.push(...p);
-   if(i%7===0&&Math.sin(lon*3.2+lat*7)>.38)clouds.push(x*1.015,y*1.015,z*1.015);
+   const sinLat=rand(-1,1),lat=Math.asin(sinLat),lon=rand(-Math.PI,Math.PI),latDeg=lat*180/Math.PI,lonDeg=lon*180/Math.PI;
+   const x=Math.cos(lon)*Math.cos(lat),y=Math.sin(lat),z=Math.sin(lon)*Math.cos(lat);
+   const land=continents.some(poly=>pointInPolygon([lonDeg,latDeg],poly));
+   const p=[x*.985,y*.985,z*.985];
+   if(land){
+    if(Math.abs(latDeg)>65||latDeg<-69)ice.push(...p);
+    else if((lonDeg>5&&lonDeg<42&&latDeg>10&&latDeg<31)||(lonDeg>112&&latDeg<-15))desert.push(...p);
+    else if(Math.abs(latDeg)<23||Math.random()>.36)forest.push(...p);
+    else grass.push(...p);
+    if(i%19===0)cityLights.push(x*1.002,y*1.002,z*1.002);
+   }else{
+    if(Math.abs(latDeg)<34&&Math.random()<.26)shallowOcean.push(...p);else ocean.push(...p);
+   }
+   const cloudBand=Math.sin(lon*3.1+Math.sin(lat*5.4))*.55+Math.sin(lon*8.2-lat*2.1)*.25+Math.cos(lat*11+lon)*.2;
+   if(i%4===0&&cloudBand>.34)clouds.push(x*1.018,y*1.018,z*1.018);
+   if(i%17===0&&cloudBand>.55)highClouds.push(x*1.027,y*1.027,z*1.027);
   }
-  for(let i=0;i<900;i++){
-   const a=rand(0,Math.PI*2),r=rand(1.02,1.15),z=rand(-.13,.13);
-   atmosphere.push(Math.cos(a)*r,Math.sin(a)*r,z);
+  for(let i=0;i<1300;i++){
+   const y=rand(-1,1),a=rand(0,Math.PI*2),r=Math.sqrt(1-y*y),d=rand(1.025,1.095);
+   atmosphere.push(Math.cos(a)*r*d,y*d,Math.sin(a)*r*d);
   }
-  addPoints(atmosphere,{color:0x47AFFF,size:.019,opacity:.34,speed:.025,axis:'y'});
-  addPoints(ocean,{color:0x187DEB,size:.033,opacity:.9,speed:.075,axis:'y'});
-  addPoints(land,{color:0x6BCB94,size:.036,opacity:.96,speed:.075,axis:'y'});
-  addPoints(clouds,{color:0xD8F4FF,size:.025,opacity:.65,speed:.082,axis:'y'});
+  addPoints(atmosphere,{color:0x4EBBFF,size:.021,opacity:.28,speed:.015,axis:'y'});
+  addPoints(ocean,{color:0x0755A5,size:.035,opacity:.93,speed:.025,axis:'y'});
+  addPoints(shallowOcean,{color:0x1CA6D8,size:.031,opacity:.7,speed:.028,axis:'y'});
+  addPoints(forest,{color:0x328A56,size:.034,opacity:.94,speed:.032,axis:'y'});
+  addPoints(grass,{color:0x87B95D,size:.034,opacity:.9,speed:.032,axis:'y'});
+  addPoints(desert,{color:0xC6A06A,size:.033,opacity:.86,speed:.03,axis:'y'});
+  addPoints(ice,{color:0xDDF3FF,size:.035,opacity:.94,speed:.026,axis:'y'});
+  addPoints(cityLights,{color:0xFFD78C,size:.018,opacity:.42,speed:.032,axis:'y'});
+  addPoints(clouds,{color:0xE4F5FF,size:.026,opacity:.58,speed:.038,axis:'y'});
+  addPoints(highClouds,{color:0xFFFFFF,size:.021,opacity:.32,speed:.043,axis:'y'});
  }
  function makeSombrero(){
   const disk=[],dust=[],bulge=[],halo=[];
@@ -1436,20 +1507,24 @@ async function particles(){
   subjectObjects.forEach(p=>p.rotation.x=.26);
  }
  function makeNebula(){
-  const cloudsA=[],cloudsB=[],stars=[],dust=[];
-  const clusters=[[-1.05,.25,.08],[.35,.48,-.18],[1.1,-.38,.1],[-.18,-.45,-.28]];
-  const count=isMobile?2800:5000;
+  const crimson=[],magenta=[],blue=[],teal=[],brightStars=[],dust=[],filaments=[];
+  const clusters=[[-1.15,.18,.05,.48,.34,.28],[.2,.48,-.16,.58,.42,.32],[1.12,-.28,.1,.42,.55,.3],[-.24,-.52,-.22,.62,.3,.36]];
+  const count=isMobile?3600:7000;
   for(let i=0;i<count;i++){
-   const c=clusters[i%clusters.length],x=c[0]+gaussian()*.48,y=c[1]+gaussian()*.36,z=c[2]+gaussian()*.3;
-   const p=[x,y,z];
-   if(i%3===0)cloudsB.push(...p);else cloudsA.push(...p);
-   if(i%11===0)dust.push(x*1.13,y*1.12,z*1.08);
-   if(i%19===0)stars.push(x*rand(.95,1.1),y*rand(.95,1.1),z*rand(.95,1.1));
+   const c=clusters[i%clusters.length],x=c[0]+gaussian()*c[3],y=c[1]+gaussian()*c[4],z=c[2]+gaussian()*c[5];
+   const colorPick=Math.random(),p=[x,y,z];
+   if(colorPick<.25)crimson.push(...p);else if(colorPick<.51)magenta.push(...p);else if(colorPick<.83)blue.push(...p);else teal.push(...p);
+   if(i%9===0)dust.push(x*1.14,y*1.14,z*1.12);
+   if(i%15===0)brightStars.push(x*rand(.97,1.08),y*rand(.97,1.08),z*rand(.97,1.08));
+   if(i%21===0)filaments.push(x*1.035,y*1.035,z*1.035);
   }
-  addPoints(cloudsA,{color:0x8A55FF,size:.043,opacity:.35,speed:.012,axis:'y'});
-  addPoints(cloudsB,{color:0x31BFF8,size:.036,opacity:.43,speed:.016,axis:'y'});
-  addPoints(dust,{color:0xFF77C9,size:.024,opacity:.26,speed:.02,axis:'y'});
-  addPoints(stars,{color:0xFFE7D4,size:.041,opacity:.85,speed:.016,axis:'y'});
+  addPoints(crimson,{color:0xFF4F74,size:.039,opacity:.31,speed:.009,axis:'y'});
+  addPoints(magenta,{color:0xD65BFF,size:.042,opacity:.4,speed:.012,axis:'y'});
+  addPoints(blue,{color:0x398CFF,size:.038,opacity:.44,speed:.014,axis:'y'});
+  addPoints(teal,{color:0x51E7E4,size:.031,opacity:.3,speed:.011,axis:'y'});
+  addPoints(dust,{color:0xFF9BBC,size:.018,opacity:.21,speed:.018,axis:'y'});
+  addPoints(filaments,{color:0xA9B8FF,size:.021,opacity:.24,speed:.013,axis:'y'});
+  addPoints(brightStars,{color:0xFFF3E6,size:.039,opacity:.92,speed:.016,axis:'y'});
  }
  function clearSubject(){
   for(const object of subjectObjects){
@@ -1465,10 +1540,11 @@ async function particles(){
   if(mode==='black-hole')makeBlackHole();
   else if(mode==='sun')makeSun();
   else if(mode==='earth')makeEarth();
-  else if(mode==='andromeda')spiralGalaxy({arms:2,count:isMobile?2900:5200,radius:2.85,twist:1.8,spread:.16,core:0xFFF0D0,arm:0x8BB8FF,secondary:0xCB98FF,tilt:.48});
+  else if(mode==='andromeda')spiralGalaxy({arms:2,count:isMobile?3900:6800,radius:2.95,twist:1.72,spread:.19,core:0xFFF1D9,arm:0x9BCBFF,secondary:0xC6A7FF,tilt:.52,barred:false});
   else if(mode==='sombrero')makeSombrero();
   else if(mode==='nebula')makeNebula();
-  else spiralGalaxy({arms:4,count:isMobile?2600:4700,radius:3.05,twist:1.25,spread:.12,core:0xFFE9B6,arm:0x73C9FF,secondary:0xA58FFF,tilt:.33});
+  else spiralGalaxy({arms:4,count:isMobile?3400:6100,radius:3.05,twist:1.25,spread:.12,core:0xFFE9B6,arm:0x73C9FF,secondary:0xA58FFF,tilt:.33,barred:true});
+  subjectObjects.forEach(object=>{object.userData.codexBaseRotation={x:object.rotation.x,y:object.rotation.y,z:object.rotation.z};});
   hero.dataset.cosmicMode=mode;
   modeButtons.forEach(button=>{
    const selected=button.dataset.cosmicMode===mode;
@@ -1486,17 +1562,54 @@ async function particles(){
   subjectX=compact?.45:medium?2.15:3.15;
   subjectY=compact?1.35:medium?.35:.08;
   for(const object of subjectObjects){object.position.set(subjectX,subjectY,0);object.scale.setScalar(subjectScale);}
-  camera.position.z=compact?11.8:medium?11.3:11.5;
+  camera.position.z=zoomLevel;
  }
  makeBackgroundStars();
  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(hero);
  window.addEventListener('resize',resize,{passive:true});
+ let pointerX=0,pointerY=0,frame=0,visible=true,lastTime=0,fpsFrames=0,fpsStart=performance.now();
+ function applyZoom(value){
+  zoomLevel=Math.max(8.2,Math.min(17,Number(value)||11.5));
+  camera.position.z=zoomLevel;
+  if(zoomControl&&Number(zoomControl.value)!==zoomLevel)zoomControl.value=String(zoomLevel);
+  if(zoomOutput)zoomOutput.textContent=Math.round(11.5/zoomLevel*100)+'%';
+ }
+ function stopDragging(){
+  if(!isDragging)return;
+  isDragging=false;canvas.classList.remove('is-dragging');
+ }
+ canvas.addEventListener('pointerdown',event=>{
+  if(event.button!==undefined&&event.button!==0)return;
+  const rect=hero.getBoundingClientRect(),localX=event.clientX-rect.left;
+  if(localX<rect.width*.37||event.target!==canvas)return;
+  isDragging=true;lastDragX=event.clientX;lastDragY=event.clientY;
+  canvas.classList.add('is-dragging');
+  try{canvas.setPointerCapture(event.pointerId);}catch{}
+  event.preventDefault();
+ });
+ canvas.addEventListener('pointermove',event=>{
+  const rect=hero.getBoundingClientRect();
+  pointerX=(event.clientX-rect.left)/Math.max(1,rect.width)-.5;
+  pointerY=(event.clientY-rect.top)/Math.max(1,rect.height)-.5;
+  if(!isDragging)return;
+  const dx=event.clientX-lastDragX,dy=event.clientY-lastDragY;
+  lastDragX=event.clientX;lastDragY=event.clientY;
+  for(const object of subjectObjects){
+   object.rotation.y+=dx*.006;
+   object.rotation.x=Math.max(-1.25,Math.min(1.25,object.rotation.x+dy*.005));
+  }
+ },{passive:true});
+ canvas.addEventListener('pointerup',stopDragging,{passive:true});
+ canvas.addEventListener('pointercancel',stopDragging,{passive:true});
+ canvas.addEventListener('lostpointercapture',stopDragging,{passive:true});
+ if(zoomControl){zoomControl.addEventListener('input',()=>applyZoom(zoomControl.value));applyZoom(zoomControl.value);}
+ if(autoRotateButton){autoRotateButton.addEventListener('click',()=>{autoRotate=!autoRotate;autoRotateButton.setAttribute('aria-pressed',String(autoRotate));autoRotateButton.textContent='AUTO ROTATE · '+(autoRotate?'ON':'OFF');});}
+ if(resetViewButton){resetViewButton.addEventListener('click',()=>{for(const object of subjectObjects){const base=object.userData.codexBaseRotation;if(base){object.rotation.x=base.x;object.rotation.y=base.y;object.rotation.z=base.z;}}pointerX=0;pointerY=0;applyZoom(11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
  hero.addEventListener('pointermove',event=>{
   const rect=hero.getBoundingClientRect();
   pointerX=(event.clientX-rect.left)/Math.max(1,rect.width)-.5;
   pointerY=(event.clientY-rect.top)/Math.max(1,rect.height)-.5;
  },{passive:true});
- let pointerX=0,pointerY=0,frame=0,visible=true,lastTime=0,fpsFrames=0,fpsStart=performance.now();
  let lowFpsSince=0,highFpsSince=0,lastQualityChange=0;
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  function render(now){
@@ -1508,9 +1621,9 @@ async function particles(){
   camera.position.y+=(-pointerY*parallax*.55-camera.position.y)*.018;
   for(const record of rotatingObjects){
    const {object,axis,speed}=record;
-   object.rotation[axis]+=speed*dt*drift;
+   if(autoRotate)object.rotation[axis]+=speed*dt*drift;
   }
-  for(const object of fixedObjects)object.rotation.y+=.0008*dt*60*drift;
+  if(autoRotate)for(const object of fixedObjects)object.rotation.y+=.0008*dt*60*drift;
   fpsFrames++;
   if(now-fpsStart>=700){
    const fps=Math.round(fpsFrames*1000/(now-fpsStart));
