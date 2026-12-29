@@ -233,3 +233,10 @@ Key CREATE WEBSITE PRO tetap memakai secret yang sebelumnya dipakai oleh endpoin
 - Animation uses the display-native `requestAnimationFrame` cadence with an on-screen FPS monitor; up to 120 FPS is possible only when the display, browser, and GPU support it.
 - Adaptive renderer pixel ratio reduces GPU load on slower devices; the scene pauses off-screen and respects `prefers-reduced-motion`.
 - The cosmic models are real-time procedural visualizations, not scientific simulations or literal photographic reproductions.
+
+
+## Cosmic Explorer — V6.0 Realism Update
+
+The dashboard Cosmic Explorer includes seven interactive procedural astronomy scenes: Milky Way, Black Hole, Sun, Earth, Andromeda, Sombrero Galaxy, and Orion Nebula. Drag across the visualization area to rotate the selected scene, use the zoom slider to move the camera, toggle auto-rotation, or reset the view. Scene detail and renderer pixel ratio are adjusted for smaller screens and slower devices. Animation uses `requestAnimationFrame` and follows the display/browser refresh rate; 120 FPS is only attainable on compatible displays and hardware.
+
+The scenes are stylized procedural particle simulations, not scientific volumetric reconstructions or exact astronomical photographs.
