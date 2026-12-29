@@ -1239,28 +1239,141 @@ drawer.addEventListener('toggle',()=>{
  }
 });
 async function particles(){
- const canvas=$('#field');if(motion.matches)return;
- const T=await import('./three.js');
- const renderer=canvas.getContext('webgl2')?new T.WebGLRenderer({canvas,alpha:true}):{
-  setSize(w,h){canvas.width=w;canvas.height=h},
-  render(scene,camera){
-   const ctx=canvas.getContext('2d'),{width,height}=canvas,point=camera.position.clone();
-   scene.updateMatrixWorld();camera.updateMatrixWorld();ctx.clearRect(0,0,width,height);
-   for(let i=0;i<200;i++){
-    point.fromBufferAttribute(geom.attributes.position,i).applyMatrix4(dust.matrixWorld).project(camera);
-    ctx.fillStyle=i%3?'#5deaff85':'#bc71ffac';
-    ctx.fillRect((point.x+1)*width/2,(1-point.y)*height/2,i%4===0?3:1.5,1.5);
-   }
+ const canvas=$('#field');
+ if(!canvas)return;
+ let T,renderer;
+ try{
+  T=await import('./three.js');
+  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:innerWidth>700,powerPreference:'low-power'});
+ }catch(error){
+  console.warn('Codex 3D scene unavailable; keeping the static hero artwork.',error);
+  canvas.hidden=true;
+  return;
+ }
+ const hero=canvas.parentElement;
+ const scene=new T.Scene();
+ const camera=new T.PerspectiveCamera(43,1,.1,80);
+ camera.position.z=10.5;
+ renderer.setClearColor(0x000000,0);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));
+ renderer.setSize(Math.max(1,canvas.clientWidth),Math.max(1,canvas.clientHeight),false);
+
+ // This repository ships a deliberately small Three.js export surface.
+ // The hologram is built from native BufferGeometry + Points only.
+ function makePoints(values,options={}){
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(values),3));
+  const material=new T.PointsMaterial({
+   color:options.color??0x65eaff,
+   size:options.size??.035,
+   transparent:true,
+   opacity:options.opacity??.8,
+   sizeAttenuation:true,
+   depthWrite:false,
+   blending:T.AdditiveBlending
+  });
+  const points=new T.Points(geometry,material);
+  scene.add(points);
+  return points;
+ }
+ const phi=(1+Math.sqrt(5))/2;
+ const rawVertices=[
+  [-1,phi,0],[1,phi,0],[-1,-phi,0],[1,-phi,0],
+  [0,-1,phi],[0,1,phi],[0,-1,-phi],[0,1,-phi],
+  [phi,0,-1],[phi,0,1],[-phi,0,-1],[-phi,0,1]
+ ];
+ const vertices=rawVertices.map(v=>{const len=Math.hypot(...v);return v.map(n=>n/len*1.35)});
+ let minEdge=Infinity;
+ for(let i=0;i<vertices.length;i++)for(let j=i+1;j<vertices.length;j++){
+  const d=Math.hypot(vertices[i][0]-vertices[j][0],vertices[i][1]-vertices[j][1],vertices[i][2]-vertices[j][2]);
+  minEdge=Math.min(minEdge,d);
+ }
+ const edgeValues=[];
+ for(let i=0;i<vertices.length;i++)for(let j=i+1;j<vertices.length;j++){
+  const a=vertices[i],b=vertices[j];
+  const d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  if(d<minEdge*1.04){
+   for(let k=0;k<=18;k++){const t=k/18;edgeValues.push(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t)}
   }
- };
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(50,1,.1,60);camera.position.z=12;
- const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:600},(_,i)=>(Math.random()-.5)*[46,16,9][i%3]),3));
- const dust=new T.Points(geom,new T.PointsMaterial({color:0x76dbff,size:.053,transparent:true,opacity:.66,blending:T.AdditiveBlending}));scene.add(dust);
- const hero=canvas.parentElement;let x=0,y=0,frame=0,last=0,visible=false;
- hero.onpointermove=e=>{const b=hero.getBoundingClientRect();x=(e.clientX-b.left)/b.width-.5;y=(e.clientY-b.top)/b.height-.5};hero.onpointerleave=()=>{x=y=0};
- new ResizeObserver(()=>{if(canvas.clientHeight){renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix()}}).observe(hero);
- function loop(now){frame=requestAnimationFrame(loop);if(now-last<40)return;last=now;dust.rotation.y+=.001;dust.position.y=Math.sin(now/2800)*.55;camera.position.x+=(x-camera.position.x)*.12;camera.position.y+=(y-camera.position.y)*.12;renderer.render(scene,camera)}
- function resume(){cancelAnimationFrame(frame);if(visible&&!motion.matches&&!document.hidden)frame=requestAnimationFrame(loop)}
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume()}).observe(hero);document.addEventListener('visibilitychange',resume);motion.addEventListener('change',resume);
+ }
+ const shellValues=[];
+ for(let i=0;i<310;i++){
+  const y=1-(i/(310-1))*2,rad=Math.sqrt(1-y*y),angle=i*Math.PI*(3-Math.sqrt(5));
+  const r=.84;shellValues.push(Math.cos(angle)*rad*r,y*r,Math.sin(angle)*rad*r);
+ }
+ const edgeCore=makePoints(edgeValues,{color:0x76f4ff,size:.045,opacity:.98});
+ const innerCore=makePoints(shellValues,{color:0x258de8,size:.027,opacity:.55});
+ const vertexGlow=makePoints(vertices.flat(),{color:0xd3fbff,size:.075,opacity:1});
+ const accentVertices=makePoints(vertices.flatMap(v=>[v[0]*1.035,v[1]*1.035,v[2]*1.035]),{color:0x9d7aff,size:.025,opacity:.78});
+
+ function ringPoints(radius,count=190,phase=0){
+  const values=[];
+  for(let i=0;i<count;i++){
+   const a=i/count*Math.PI*2+phase;
+   values.push(Math.cos(a)*radius,Math.sin(a)*radius,Math.sin(a*2)*.035);
+  }
+  return values;
+ }
+ const orbitA=makePoints(ringPoints(1.88,210),{color:0x4cecff,size:.023,opacity:.82});
+ const orbitB=makePoints(ringPoints(2.2,240,.014),{color:0xa878ff,size:.016,opacity:.67});
+ const orbitC=makePoints(ringPoints(2.52,270,.028),{color:0x5daeff,size:.012,opacity:.42});
+ orbitA.rotation.set(1.04,.15,.26);
+ orbitB.rotation.set(.32,1.06,-.42);
+ orbitC.rotation.set(1.42,.55,.08);
+ const satelliteA=makePoints([1.88,0,0,1.88,.045,0,1.88,-.045,0],{color:0xd8fbff,size:.07,opacity:1});
+ const satelliteB=makePoints([2.2,0,0,2.2,.04,0,2.2,-.04,0],{color:0xd1b5ff,size:.055,opacity:1});
+ satelliteA.rotation.copy(orbitA.rotation);
+ satelliteB.rotation.copy(orbitB.rotation);
+
+ const starCount=390,starPositions=[];
+ for(let i=0;i<starCount;i++)starPositions.push((Math.random()-.5)*30,(Math.random()-.5)*13,(Math.random()-.5)*14-2);
+ const stars=makePoints(starPositions,{color:0x8bdfff,size:.025,opacity:.66});
+ const farStars=makePoints(starPositions.filter((_,i)=>Math.floor(i/3)%3===0),{color:0xa98aff,size:.018,opacity:.42});
+
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let pointerX=0,pointerY=0,targetX=0,targetY=0,frame=0,lastFrame=0,visible=true;
+ function resize(){
+  const width=Math.max(1,hero.clientWidth),height=Math.max(1,hero.clientHeight);
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;camera.updateProjectionMatrix();
+  const compact=width<560,scale=compact?.7:width<900?.84:1;
+  const x=compact?1.28:width<900?2.35:3.55;
+  const y=compact?.72:0;
+  [edgeCore,innerCore,vertexGlow,accentVertices,orbitA,orbitB,orbitC,satelliteA,satelliteB].forEach(object=>{
+   object.position.set(x,y,0);object.scale.setScalar(scale);
+  });
+  camera.position.z=compact?11.5:10.5;
+ }
+ resize();
+ const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(hero);
+ hero.addEventListener('pointermove',event=>{
+  const rect=hero.getBoundingClientRect();
+  targetX=(event.clientX-rect.left)/Math.max(1,rect.width)-.5;
+  targetY=(event.clientY-rect.top)/Math.max(1,rect.height)-.5;
+ },{passive:true});
+ hero.addEventListener('pointerleave',()=>{targetX=targetY=0},{passive:true});
+ function render(now=0){
+  pointerX+=(targetX-pointerX)*.045;pointerY+=(targetY-pointerY)*.045;
+  const tiltY=pointerX*.12,tiltX=-pointerY*.08;
+  edgeCore.rotation.set(tiltX+now*.00012,tiltY+now*.00025,Math.sin(now*.0002)*.025);
+  innerCore.rotation.set(-tiltX+now*.00008,-tiltY-now*.00018,0);
+  vertexGlow.rotation.copy(edgeCore.rotation);
+  accentVertices.rotation.copy(innerCore.rotation);
+  orbitA.rotation.z+=motion.matches?0:.0015;
+  orbitB.rotation.y+=motion.matches?0:.0011;
+  orbitC.rotation.x+=motion.matches?0:.0007;
+  satelliteA.rotation.copy(orbitA.rotation);
+  satelliteB.rotation.copy(orbitB.rotation);
+  stars.rotation.y+=motion.matches?0:.00011;
+  farStars.rotation.y-=motion.matches?0:.00007;
+  renderer.render(scene,camera);
+ }
+ function loop(now){frame=requestAnimationFrame(loop);if(now-lastFrame<32)return;lastFrame=now;render(now)}
+ function resume(){cancelAnimationFrame(frame);frame=0;if(!visible||document.hidden)return;if(motion.matches)render(performance.now());else frame=requestAnimationFrame(loop)}
+ const visibilityObserver=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume()},{threshold:0});
+ visibilityObserver.observe(hero);
+ document.addEventListener('visibilitychange',resume);
+ motion.addEventListener('change',resume);
+ render(performance.now());resume();
 }
-particles().catch(()=>$('#field').hidden=true);
+particles().catch(error=>{console.warn('Codex hero scene could not start.',error);const canvas=$('#field');if(canvas)canvas.hidden=true;});
