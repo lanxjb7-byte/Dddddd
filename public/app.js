@@ -1297,6 +1297,17 @@ async function particles(){
    depthWrite:options.depthWrite??false,
    blending:options.blending??T.AdditiveBlending
   });
+  // PointsMaterial renders square point sprites by default. Clip the corners
+  // in the fragment shader and soften the edge to make every star a round glow.
+  material.onBeforeCompile=(shader)=>{
+   const marker='#include <color_fragment>';
+   const roundPoint=`${marker}
+    float codexPointRadius = length(gl_PointCoord - vec2(0.5));
+    if (codexPointRadius > 0.5) discard;
+    diffuseColor.a *= 1.0 - smoothstep(0.18, 0.5, codexPointRadius);`;
+   if(shader.fragmentShader.includes(marker)) shader.fragmentShader=shader.fragmentShader.replace(marker,roundPoint);
+  };
+  material.customProgramCacheKey=()=> 'codex-round-glow-points-v1';
   const points=new T.Points(geometry,material);
   points.position.set(subjectX,subjectY,0);
   points.scale.setScalar(subjectScale);
@@ -1652,7 +1663,7 @@ async function particles(){
  }
  function buildMode(mode,initial=false){
   clearSubject();currentMode=mode;subjectRotationX=0;subjectRotationY=0;
-  subjectFade=initial?1:0;cameraTargetX=subjectX;cameraTargetY=subjectY;
+  subjectFade=initial?1:0;cameraTargetX=0;cameraTargetY=0;
   modeTransition=initial?null:{started:performance.now(),duration:1150,fromZoom:Math.max(zoomLevel,16),toZoom:11.5};
   if(!initial)zoomLevel=Math.max(zoomLevel,16);
   if(mode==='black-hole')makeBlackHole();
@@ -1690,10 +1701,11 @@ async function particles(){
   camera.aspect=width/height;camera.updateProjectionMatrix();
   const compact=width<560,medium=width<900;
   subjectScale=compact?.56:medium?.82:1;
-  // Keep the cosmic model in the right-hand visual lane so it never sits behind the hero title.
-  subjectX=compact?3.05:medium?2.15:3.15;
-  subjectY=compact?.28:medium?.35:.08;
-  cameraTargetX=subjectX;cameraTargetY=subjectY;
+  // Keep the camera aimed at the center while the model itself sits in the
+  // right-hand lane. Aiming at subjectX would cancel the offset and center it.
+  subjectX=compact?3.0:medium?2.35:3.15;
+  subjectY=compact?.05:medium?.12:.08;
+  cameraTargetX=0;cameraTargetY=0;
   for(const object of subjectObjects){object.position.set(subjectX,subjectY,0);object.scale.setScalar(subjectScale);}
   camera.position.z=zoomLevel;
  }

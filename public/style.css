@@ -866,3 +866,18 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
  .dash-welcome p{max-width:100%;font-size:12px;line-height:1.55;}
  #field{z-index:1;}
 }
+
+
+/* V6.7 — reserve a left text lane and a right cosmic lane on phones. */
+@media(max-width:570px){
+ .dash-welcome{position:relative;min-height:370px;padding:22px 14px 20px;overflow:hidden}
+ .dash-welcome .welcome-copy{position:relative;z-index:2;width:59%;max-width:59%;min-width:0;padding-top:4px;flex:0 0 59%}
+ .dash-welcome .eyebrow{font-size:8px;letter-spacing:1px;white-space:nowrap}
+ .dash-welcome h1{font-size:clamp(17px,5.1vw,25px);line-height:1.13;overflow-wrap:normal}
+ .dash-welcome h1 span{display:block;font-size:clamp(19px,5.9vw,31px);line-height:1.08;white-space:normal;overflow-wrap:anywhere}
+ .dash-welcome p{max-width:100%;font-size:11px;line-height:1.45}
+ .dash-welcome .welcome-actions{gap:6px;flex-wrap:wrap}
+ .dash-welcome .welcome-chip{font-size:10px;min-height:34px;padding:0 7px}
+ #field{z-index:1;opacity:1}
+ .dash-welcome:after{background:linear-gradient(90deg,#050914 0%,#050914a8 43%,transparent 78%),linear-gradient(0deg,#050914b8 0%,transparent 50%)}
+}
