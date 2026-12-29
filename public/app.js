@@ -1703,7 +1703,7 @@ async function particles(){
   subjectScale=compact?.56:medium?.82:1;
   // Keep the camera aimed at the center while the model itself sits in the
   // right-hand lane. Aiming at subjectX would cancel the offset and center it.
-  subjectX=compact?3.0:medium?2.35:3.15;
+  subjectX=0;
   subjectY=compact?.05:medium?.12:.08;
   cameraTargetX=0;cameraTargetY=0;
   for(const object of subjectObjects){object.position.set(subjectX,subjectY,0);object.scale.setScalar(subjectScale);}
@@ -1777,6 +1777,15 @@ async function particles(){
  if(zoomControl){zoomControl.addEventListener('input',()=>applyZoom(zoomControl.value));applyZoom(zoomControl.value);}
  if(autoRotateButton){autoRotateButton.addEventListener('click',()=>{autoRotate=!autoRotate;autoRotateButton.setAttribute('aria-pressed',String(autoRotate));autoRotateButton.textContent='AUTO ROTATE · '+(autoRotate?'ON':'OFF');});}
  if(resetViewButton){resetViewButton.addEventListener('click',()=>{subjectRotationX=0;subjectRotationY=0;dragVelocityX=0;dragVelocityY=0;applySubjectRotation();pointerX=0;pointerY=0;applyZoom(11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
+ const titleTransparencyButton=$('#cosmicTitleTransparency');
+ if(titleTransparencyButton){
+  titleTransparencyButton.addEventListener('click',()=>{
+   const enabled=titleTransparencyButton.getAttribute('aria-checked')!=='true';
+   titleTransparencyButton.setAttribute('aria-checked',String(enabled));
+   titleTransparencyButton.textContent='TITLE GLASS · '+(enabled?'ON':'OFF');
+   hero.classList.toggle('cosmic-title-glass',enabled);
+  });
+ }
  hero.addEventListener('pointermove',event=>{
   const rect=hero.getBoundingClientRect();
   pointerX=(event.clientX-rect.left)/Math.max(1,rect.width)-.5;

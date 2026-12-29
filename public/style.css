@@ -837,8 +837,8 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 .cosmic-reset-btn{background:linear-gradient(135deg,#3c2859,#24203e)}
 #field{filter:saturate(1.42) contrast(1.1) brightness(1.04)}
 #field.is-dragging{cursor:grabbing}
-.dash-welcome[data-cosmic-mode="black-hole"]{background-image:radial-gradient(ellipse at 76% 48%,#a94c2633 0%,#39214522 23%,transparent 52%),radial-gradient(ellipse at 77% 48%,#07030c 0%,transparent 13%),linear-gradient(112deg,#03050b,#0b0a16 56%,#160e19)}
-.dash-welcome[data-cosmic-mode="black-hole"]:after{background:radial-gradient(ellipse at 76% 48%,transparent 0 15%,#ff9a4c0b 23%,transparent 39%),linear-gradient(90deg,#050a14c8 0%,#050a1450 43%,transparent 73%),repeating-linear-gradient(transparent 0 5px,#a3eaff06 5px 6px)}
+.dash-welcome[data-cosmic-mode="black-hole"]{background-image:radial-gradient(ellipse at 50% 48%,#a94c2633 0%,#39214522 23%,transparent 52%),radial-gradient(ellipse at 50% 48%,#07030c 0%,transparent 13%),linear-gradient(112deg,#03050b,#0b0a16 56%,#160e19)}
+.dash-welcome[data-cosmic-mode="black-hole"]:after{background:radial-gradient(ellipse at 50% 48%,transparent 0 15%,#ff9a4c0b 23%,transparent 39%),linear-gradient(90deg,#050a14c8 0%,#050a1450 43%,transparent 73%),repeating-linear-gradient(transparent 0 5px,#a3eaff06 5px 6px)}
 @media(max-width:760px){.cosmic-mode-btn{flex-basis:139px;min-height:58px}.cosmic-view-controls{left:10px;right:10px;bottom:10px;padding:9px 10px;gap:7px}.cosmic-control-btn{min-height:31px;padding-inline:9px}}
 @media(max-width:430px){.cosmic-mode-btn{flex-basis:132px}.cosmic-view-controls{gap:6px}.cosmic-drag-hint{font-size:6.7px}.cosmic-control-btn{font-size:6.5px;padding-inline:7px}}
 @media(prefers-reduced-motion:reduce){.cosmic-mode-btn:after{display:none}}
@@ -852,9 +852,9 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 .cosmic-mode-btn:active{transform:scale(.975)}
 .cosmic-control-btn:active{transform:translateY(1px) scale(.98)}
 #field{touch-action:none;user-select:none;-webkit-user-select:none}
-.dash-welcome[data-cosmic-mode="milky-way"]{background-image:radial-gradient(ellipse at 76% 48%,#3353a35a 0%,#151e4524 27%,transparent 54%),linear-gradient(112deg,#030710,#091126 58%,#100b20)}
-.dash-welcome[data-cosmic-mode="andromeda"]{background-image:radial-gradient(ellipse at 76% 48%,#7762c45c 0%,#2b1d5133 32%,transparent 56%),linear-gradient(112deg,#040711,#10112a 58%,#160d24)}
-.dash-welcome[data-cosmic-mode="sombrero"]{background-image:radial-gradient(ellipse at 76% 48%,#9b785044 0%,#34251d2b 34%,transparent 57%),linear-gradient(112deg,#07080e,#17121b 58%,#0d0d18)}
+.dash-welcome[data-cosmic-mode="milky-way"]{background-image:radial-gradient(ellipse at 50% 48%,#3353a35a 0%,#151e4524 27%,transparent 54%),linear-gradient(112deg,#030710,#091126 58%,#100b20)}
+.dash-welcome[data-cosmic-mode="andromeda"]{background-image:radial-gradient(ellipse at 50% 48%,#7762c45c 0%,#2b1d5133 32%,transparent 56%),linear-gradient(112deg,#040711,#10112a 58%,#160d24)}
+.dash-welcome[data-cosmic-mode="sombrero"]{background-image:radial-gradient(ellipse at 50% 48%,#9b785044 0%,#34251d2b 34%,transparent 57%),linear-gradient(112deg,#07080e,#17121b 58%,#0d0d18)}
 @media(max-width:760px){#cosmicModeDescription{font-size:10px!important;max-width:220px}.cosmic-console-foot span:last-child{max-width:none;text-align:left}}
 @media(max-width:430px){.cosmic-console-foot{font-size:6px;letter-spacing:.45px}.cosmic-console-foot span:last-child{font-size:6px}}
 
@@ -921,3 +921,42 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 @keyframes cosmicStarTwinkle{0%{opacity:.48;transform:translate3d(0,0,0)}100%{opacity:1;transform:translate3d(0,-1px,0)}}
 @keyframes cosmicStarPulse{0%{opacity:.18}100%{opacity:.72}}
 @media(prefers-reduced-motion:reduce){.dash-welcome .cosmic-starfield,.dash-welcome .cosmic-starfield:after{animation:none}}
+
+
+/* V6.9 — centered cosmic signature, compact controls, optional title glass. */
+.dash-welcome .welcome-copy{width:100%;max-width:100%;flex:1 1 100%;position:relative;z-index:2}
+.dash-welcome #field{z-index:1}
+.dash-welcome .welcome-title-row h1 span{transition:opacity .28s ease,color .28s ease,-webkit-text-fill-color .28s ease,text-shadow .28s ease}
+.dash-welcome.cosmic-title-glass .welcome-title-row h1 span{
+ color:transparent!important;-webkit-text-fill-color:transparent!important;
+ -webkit-text-stroke:1px rgba(119,231,255,.48);
+ opacity:.42;text-shadow:0 0 15px rgba(71,215,255,.24);
+}
+.cosmic-view-controls{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cosmic-view-controls::-webkit-scrollbar{display:none}
+.cosmic-drag-hint{white-space:nowrap;flex:0 0 auto}
+.cosmic-zoom-control{flex:1 1 100px;min-width:90px}
+.cosmic-zoom-control input{min-width:35px;width:clamp(42px,12vw,100px)}
+.cosmic-control-btn{flex:0 0 auto;white-space:nowrap}
+.cosmic-transparency-btn{border-color:#58d9ee66;background:linear-gradient(135deg,#173c4c,#17233a);box-shadow:inset 0 1px #ffffff20,0 0 14px #39d9ee18}
+.cosmic-transparency-btn[aria-checked="true"]{border-color:#7cf2ff;background:linear-gradient(135deg,#17677a,#26365b);color:#d9fbff;box-shadow:inset 0 1px #ffffff44,0 0 18px #39d9ee55}
+@media(max-width:570px){
+ .dash-welcome{min-height:370px;padding-bottom:82px}
+ .dash-welcome .welcome-copy{width:100%;max-width:100%;flex:1 1 100%}
+ .dash-welcome .welcome-title-row h1 span{display:block}
+ .cosmic-view-controls{left:10px;right:10px;bottom:10px;gap:5px;padding:8px 7px}
+ .cosmic-drag-hint{display:none}
+ .cosmic-zoom-control{min-width:74px;gap:4px}
+ .cosmic-zoom-control>span{font-size:6px}
+ .cosmic-zoom-control input{min-width:30px;width:auto;flex:1}
+ .cosmic-zoom-control output{font-size:6px}
+ .cosmic-control-btn{min-height:29px;padding:0 6px;font-size:6px;letter-spacing:-.15px}
+ .cosmic-reset-btn{display:inline-flex}
+ .cosmic-transparency-btn{padding-inline:5px}
+}
+@media(max-width:360px){
+ .cosmic-view-controls{gap:3px;padding:7px 5px}
+ .cosmic-control-btn{font-size:5.5px;padding-inline:4px}
+ .cosmic-zoom-control{min-width:65px}
+}
+@media(prefers-reduced-motion:reduce){.dash-welcome .welcome-title-row h1 span{transition:none}}
