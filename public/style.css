@@ -960,3 +960,32 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
  .cosmic-zoom-control{min-width:65px}
 }
 @media(prefers-reduced-motion:reduce){.dash-welcome .welcome-title-row h1 span{transition:none}}
+
+
+/* V7.0 — full hero text transparency switch + balanced mobile controls. */
+.dash-welcome.cosmic-title-glass .welcome-copy{opacity:0!important;visibility:hidden!important;transform:translateY(7px);pointer-events:none!important;transition:opacity .28s ease,transform .28s ease,visibility .28s ease}
+.dash-welcome .welcome-copy{transition:opacity .28s ease,transform .28s ease,visibility .28s ease}
+.cosmic-transparency-btn{min-width:76px;min-height:34px;padding:0 11px;border-radius:11px;font-size:8px;letter-spacing:.55px;border:1px solid #4e819c;background:linear-gradient(145deg,#152b3e,#101a2d);color:#c9eaff;box-shadow:inset 0 1px #ffffff18,0 5px 16px #0004}
+.cosmic-transparency-btn[aria-checked="true"]{border-color:#67eaff;background:linear-gradient(135deg,#07536a,#172d49);color:#c9faff;box-shadow:inset 0 1px #ffffff35,0 0 15px #36d9ff35}
+.cosmic-view-controls{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none}
+.cosmic-view-controls::-webkit-scrollbar{display:none}
+.cosmic-zoom-control{flex:1 1 125px;min-width:100px;gap:7px}
+.cosmic-zoom-control input{flex:1 1 auto;min-width:48px;width:auto}
+.cosmic-control-btn{min-height:34px;padding:0 9px;font-size:7px;letter-spacing:.35px;border-radius:10px}
+.cosmic-reset-btn{display:inline-flex!important}
+@media(max-width:570px){
+ .dash-welcome{padding-bottom:82px}
+ .cosmic-view-controls{left:9px;right:9px;bottom:9px;gap:5px;padding:8px 7px}
+ .cosmic-drag-hint{display:none}
+ .cosmic-zoom-control{flex:1 1 90px;min-width:76px;gap:4px}
+ .cosmic-zoom-control>span,.cosmic-zoom-control output{font-size:6px}
+ .cosmic-control-btn{min-height:32px;padding:0 7px;font-size:6.5px;letter-spacing:0}
+ .cosmic-transparency-btn{min-width:67px;padding-inline:6px}
+}
+@media(max-width:380px){
+ .cosmic-view-controls{gap:3px;padding:7px 5px}
+ .cosmic-control-btn{padding-inline:5px;font-size:6px}
+ .cosmic-transparency-btn{min-width:62px}
+ .cosmic-zoom-control{min-width:66px}
+}
+@media(prefers-reduced-motion:reduce){.dash-welcome .welcome-copy{transition:none}}

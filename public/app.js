@@ -1782,7 +1782,7 @@ async function particles(){
   titleTransparencyButton.addEventListener('click',()=>{
    const enabled=titleTransparencyButton.getAttribute('aria-checked')!=='true';
    titleTransparencyButton.setAttribute('aria-checked',String(enabled));
-   titleTransparencyButton.textContent='TITLE GLASS · '+(enabled?'ON':'OFF');
+   titleTransparencyButton.textContent='TEXT · '+(enabled?'ON':'OFF');
    hero.classList.toggle('cosmic-title-glass',enabled);
   });
  }
