@@ -1260,6 +1260,7 @@ async function particles(){
  const scene=new T.Scene();
  const camera=new T.PerspectiveCamera(42,1,.1,100);
  let zoomLevel=11.5,autoRotate=true,isDragging=false,isPinching=false,lastDragX=0,lastDragY=0,dragVelocityX=0,dragVelocityY=0;
+ let cameraTargetX=0,cameraTargetY=0,modeTransition=null,subjectFade=1;
  const activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=zoomLevel;
  camera.position.z=zoomLevel;
  const isMobile=matchMedia('(max-width:760px)').matches;
@@ -1617,8 +1618,11 @@ async function particles(){
   }
   subjectObjects.length=0;
  }
- function buildMode(mode){
+ function buildMode(mode,initial=false){
   clearSubject();currentMode=mode;subjectRotationX=0;subjectRotationY=0;
+  subjectFade=initial?1:0;cameraTargetX=subjectX;cameraTargetY=subjectY;
+  modeTransition=initial?null:{started:performance.now(),duration:1150,fromZoom:Math.max(zoomLevel,16),toZoom:11.5};
+  if(!initial)zoomLevel=Math.max(zoomLevel,16);
   if(mode==='black-hole')makeBlackHole();
   else if(mode==='sun')makeSun();
   else if(mode==='earth')makeEarth();
@@ -1626,7 +1630,7 @@ async function particles(){
   else if(mode==='sombrero')makeSombrero();
   else if(mode==='nebula')makeNebula();
   else spiralGalaxy({arms:4,count:isMobile?3900:6900,radius:3.1,twist:1.32,spread:.105,core:0xFFE9B6,arm:0x73C9FF,secondary:0xA58FFF,tilt:.38,barred:true});
-  subjectObjects.forEach(object=>{object.userData.codexBaseRotation={x:object.rotation.x,y:object.rotation.y,z:object.rotation.z};});
+  subjectObjects.forEach(object=>{object.userData.codexBaseRotation={x:object.rotation.x,y:object.rotation.y,z:object.rotation.z};object.userData.codexBaseOpacity=object.material.opacity; if(!initial){object.material.transparent=true;object.material.opacity=0;}});
   spinRate=mode==='black-hole'?.095:mode==='earth'?.12:mode==='sun'?.085:mode==='nebula'?.035:.055;
   applySubjectRotation();
   const descriptions={
@@ -1655,6 +1659,7 @@ async function particles(){
   subjectScale=compact?.62:medium?.82:1;
   subjectX=compact?.45:medium?2.15:3.15;
   subjectY=compact?1.35:medium?.35:.08;
+  cameraTargetX=subjectX;cameraTargetY=subjectY;
   for(const object of subjectObjects){object.position.set(subjectX,subjectY,0);object.scale.setScalar(subjectScale);}
   camera.position.z=zoomLevel;
  }
@@ -1663,7 +1668,7 @@ async function particles(){
  window.addEventListener('resize',resize,{passive:true});
  let pointerX=0,pointerY=0,frame=0,visible=true,lastTime=0,fpsFrames=0,fpsStart=performance.now();
  function applyZoom(value){
-  zoomLevel=Math.max(6.8,Math.min(20,Number(value)||11.5));
+  zoomLevel=Math.max(1.35,Math.min(24,Number(value)||11.5));
   camera.position.z=zoomLevel;
   if(zoomControl&&Number(zoomControl.value)!==zoomLevel)zoomControl.value=String(zoomLevel);
   if(zoomOutput)zoomOutput.textContent=Math.round(11.5/zoomLevel*100)+'%';
@@ -1703,7 +1708,7 @@ async function particles(){
   if(activePointers.has(event.pointerId))activePointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
   if(isPinching&&activePointers.size>=2){
    const distance=pointerDistance();
-   applyZoom(pinchStartZoom+(pinchStartDistance-distance)*.024);
+   applyZoom(pinchStartZoom+(pinchStartDistance-distance)*.052);
    return;
   }
   if(!isDragging||!activePointers.has(event.pointerId))return;
@@ -1720,7 +1725,7 @@ async function particles(){
  canvas.addEventListener('pointercancel',finishPointer,{passive:true});
  canvas.addEventListener('lostpointercapture',finishPointer,{passive:true});
  canvas.addEventListener('wheel',event=>{
-  event.preventDefault();applyZoom(zoomLevel+event.deltaY*.009);
+  event.preventDefault();applyZoom(zoomLevel+event.deltaY*.018);
  },{passive:false});
  if(zoomControl){zoomControl.addEventListener('input',()=>applyZoom(zoomControl.value));applyZoom(zoomControl.value);}
  if(autoRotateButton){autoRotateButton.addEventListener('click',()=>{autoRotate=!autoRotate;autoRotateButton.setAttribute('aria-pressed',String(autoRotate));autoRotateButton.textContent='AUTO ROTATE · '+(autoRotate?'ON':'OFF');});}
@@ -1737,7 +1742,9 @@ async function particles(){
   lastTime=now;
   const drift=motion.matches?0:1;
   const parallax=innerWidth<760?.12:.28;
-  if(!isDragging&&!isPinching){camera.position.x+=(pointerX*parallax-camera.position.x)*.018;camera.position.y+=(-pointerY*parallax*.55-camera.position.y)*.018;}
+  if(!isDragging&&!isPinching){camera.position.x+=(cameraTargetX+pointerX*parallax-camera.position.x)*.035;camera.position.y+=(cameraTargetY-pointerY*parallax*.55-camera.position.y)*.035;}
+  camera.lookAt(cameraTargetX,cameraTargetY,0);
+  if(modeTransition){const t=Math.min(1,(now-modeTransition.started)/modeTransition.duration),ease=t*t*(3-2*t);zoomLevel=modeTransition.fromZoom+(modeTransition.toZoom-modeTransition.fromZoom)*ease;camera.position.z=zoomLevel;subjectFade=ease;for(const object of subjectObjects){const base=object.userData.codexBaseOpacity??1;object.material.opacity=base*subjectFade;}if(t>=1){modeTransition=null;zoomLevel=11.5;camera.position.z=zoomLevel;subjectFade=1;}}
   if(autoRotate&&!isDragging&&!isPinching){
    subjectRotationY=(subjectRotationY+spinRate*dt*drift)%(Math.PI*2);
    for(const object of fixedObjects)object.rotation.y+=.0008*dt*60*drift;
@@ -1776,12 +1783,12 @@ async function particles(){
   if(motion.matches){render(performance.now());if(fpsLabel)fpsLabel.textContent='REDUCED MOTION';return;}
   frame=requestAnimationFrame(loop);
  }
- modeButtons.forEach(button=>button.addEventListener('click',()=>buildMode(button.dataset.cosmicMode)));
+ modeButtons.forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.cosmicMode;if(next!==currentMode&&!modeTransition)buildMode(next);}));
  const visibilityObserver=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume();},{threshold:0});
  visibilityObserver.observe(hero);
  document.addEventListener('visibilitychange',resume);
  motion.addEventListener('change',resume);
- buildMode('milky-way');
+ buildMode('milky-way',true);
  resize();resume();
 }
 particles().catch(error=>{console.warn('Codex cosmic scene could not start.',error);const canvas=$('#field');if(canvas)canvas.hidden=true;const label=$('#cosmicFps');if(label)label.textContent='3D ERROR';});
