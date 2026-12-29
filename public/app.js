@@ -1207,20 +1207,20 @@ function decoder(){
   }
   if(queue.size||jobs.size)raf=requestAnimationFrame(tick);else stop();
  }
- const io=new IntersectionObserver(entries=>{
+ const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
    if(!isIntersecting){queue.delete(target);jobs.delete(target);continue}
    if(!motion.matches&&!drawer.open){queue.add(target);if(!raf)raf=requestAnimationFrame(tick)}
   }
- });
+ }):null;
  function observe(root){
   if(!root.isConnected||root.closest('script,style,dialog,input,textarea,select,code,pre,time,svg,canvas,.user-bubble,[contenteditable],#repairPercent,#builderTimer'))return;
-  if([...root.childNodes].some(n=>n.nodeType===3&&/[a-z0-9]/i.test(n.data))){io.unobserve(root);io.observe(root)}
+  if(io&&[...root.childNodes].some(n=>n.nodeType===3&&/[a-z0-9]/i.test(n.data))){io.unobserve(root);io.observe(root)}
   for(const child of root.children)observe(child);
  }
  observe(document.body);
  new MutationObserver(records=>{for(const m of records){
-   for(const node of m.removedNodes)if(node.nodeType===1){io.unobserve(node);node.querySelectorAll('*').forEach(el=>io.unobserve(el))}
+   for(const node of m.removedNodes)if(node.nodeType===1&&io){io.unobserve(node);node.querySelectorAll('*').forEach(el=>io.unobserve(el))}
    if(m.target.closest('time,#builderTimer,#repairPercent'))continue;
    for(const n of m.addedNodes)observe(n.nodeType===1?n:m.target);
  }}).observe(document.body,{subtree:true,childList:true});
@@ -1263,7 +1263,7 @@ async function particles(){
  let cameraTargetX=0,cameraTargetY=0,modeTransition=null,subjectFade=1;
  const activePointers=new Map();let pinchStartDistance=0,pinchStartZoom=zoomLevel;
  camera.position.z=zoomLevel;
- const isMobile=matchMedia('(max-width:760px)').matches;
+ const isMobile=(window.matchMedia?window.matchMedia('(max-width:760px)').matches:window.innerWidth<=760);
  const nativeDpr=Math.max(1,window.devicePixelRatio||1);
  let renderDpr=Math.min(nativeDpr,isMobile?1.15:1.45);
  renderer.setClearColor(0x000000,0);
@@ -1280,17 +1280,10 @@ async function particles(){
   return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
  };
  // Shared soft circular sprite: keeps every point-cloud particle round, never square.
- const particleSpriteCanvas=document.createElement('canvas');
- particleSpriteCanvas.width=particleSpriteCanvas.height=64;
- const particleSpriteContext=particleSpriteCanvas.getContext('2d');
- const particleGlow=particleSpriteContext.createRadialGradient(32,32,0,32,32,32);
- particleGlow.addColorStop(0,'rgba(255,255,255,1)');
- particleGlow.addColorStop(.34,'rgba(255,255,255,.96)');
- particleGlow.addColorStop(.72,'rgba(255,255,255,.42)');
- particleGlow.addColorStop(1,'rgba(255,255,255,0)');
- particleSpriteContext.fillStyle=particleGlow;
- particleSpriteContext.fillRect(0,0,64,64);
- const particleSprite=new T.CanvasTexture(particleSpriteCanvas);
+ // This project's bundled Three.js build intentionally exports only a small API
+ // and does NOT include CanvasTexture. Creating T.CanvasTexture here crashes
+ // the entire cosmic scene before the first frame. Use the native point sprite
+ // path so the 3D scene always initializes with the available bundle.
  function addPoints(values,options={}){
   if(!values.length)return null;
   const geometry=new T.BufferGeometry();
@@ -1298,8 +1291,6 @@ async function particles(){
   const material=new T.PointsMaterial({
    color:options.color??0x9bdcff,
    size:options.size??.025,
-   map:particleSprite,
-   alphaTest:.025,
    transparent:options.transparent??true,
    opacity:options.opacity??.8,
    sizeAttenuation:true,
@@ -1707,7 +1698,8 @@ async function particles(){
   camera.position.z=zoomLevel;
  }
  makeBackgroundStars();
- const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(hero);
+ const resizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+ if(resizeObserver)resizeObserver.observe(hero);
  window.addEventListener('resize',resize,{passive:true});
  let pointerX=0,pointerY=0,frame=0,visible=true,lastTime=0,fpsFrames=0,fpsStart=performance.now();
  function applyZoom(value){
@@ -1827,11 +1819,11 @@ async function particles(){
   frame=requestAnimationFrame(loop);
  }
  modeButtons.forEach(button=>button.addEventListener('click',()=>{const next=button.dataset.cosmicMode;if(next!==currentMode&&!modeTransition)buildMode(next);}));
- const visibilityObserver=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume();},{threshold:0});
- visibilityObserver.observe(hero);
+ const visibilityObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume();},{threshold:0}):null;
+ if(visibilityObserver)visibilityObserver.observe(hero);
  document.addEventListener('visibilitychange',resume);
  motion.addEventListener('change',resume);
  buildMode('milky-way',true);
  resize();resume();
 }
-particles().catch(error=>{console.warn('Codex cosmic scene could not start.',error);const canvas=$('#field');if(canvas)canvas.hidden=true;const label=$('#cosmicFps');if(label)label.textContent='3D ERROR';});
+particles().catch(error=>{console.error('Codex cosmic scene startup failed:',error);const canvas=$('#field');if(canvas){canvas.hidden=true;canvas.dataset.error=String(error?.message||error||'Unknown error');}const label=$('#cosmicFps');if(label){const reason=String(error?.message||error||'Unknown error');label.textContent='3D ERROR · '+reason.slice(0,34);label.title=reason;}});
