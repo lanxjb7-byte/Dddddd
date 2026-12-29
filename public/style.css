@@ -881,3 +881,43 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
  #field{z-index:1;opacity:1}
  .dash-welcome:after{background:linear-gradient(90deg,#050914 0%,#050914a8 43%,transparent 78%),linear-gradient(0deg,#050914b8 0%,transparent 50%)}
 }
+
+
+/* CODEX V6.8 — deep-space starfield surrounding the cosmic model. */
+.dash-welcome{isolation:isolate;}
+.dash-welcome .cosmic-starfield{
+ position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit;
+ opacity:.92;
+ background-image:
+  radial-gradient(circle at 7% 16%,#d9f4ff 0 1px,transparent 1.8px),
+  radial-gradient(circle at 14% 72%,#9bdcff 0 .9px,transparent 1.8px),
+  radial-gradient(circle at 22% 31%,#ffffff 0 1px,transparent 1.9px),
+  radial-gradient(circle at 31% 86%,#b7c9ff 0 .8px,transparent 1.7px),
+  radial-gradient(circle at 42% 12%,#e5eaff 0 1px,transparent 1.9px),
+  radial-gradient(circle at 52% 78%,#8ceaff 0 .9px,transparent 1.8px),
+  radial-gradient(circle at 62% 24%,#ffffff 0 1px,transparent 1.9px),
+  radial-gradient(circle at 73% 88%,#b9cfff 0 .9px,transparent 1.8px),
+  radial-gradient(circle at 83% 13%,#e7f7ff 0 1px,transparent 1.9px),
+  radial-gradient(circle at 94% 57%,#a7dfff 0 1px,transparent 1.9px),
+  radial-gradient(circle at 11% 48%,#ffffff 0 .7px,transparent 1.5px),
+  radial-gradient(circle at 37% 57%,#a9baff 0 .8px,transparent 1.6px),
+  radial-gradient(circle at 68% 53%,#ffffff 0 .7px,transparent 1.6px),
+  radial-gradient(circle at 89% 34%,#d4eaff 0 .8px,transparent 1.7px);
+ background-size:100% 100%;
+ filter:drop-shadow(0 0 3px #8bcfff88);
+ animation:cosmicStarTwinkle 7s ease-in-out infinite alternate;
+}
+.dash-welcome .cosmic-starfield:after{
+ content:"";position:absolute;inset:0;
+ background:
+  radial-gradient(circle at 18% 22%,#ffffff 0 1.3px,transparent 2.4px),
+  radial-gradient(circle at 47% 38%,#b7eaff 0 1.2px,transparent 2.2px),
+  radial-gradient(circle at 78% 68%,#ffffff 0 1.4px,transparent 2.5px),
+  radial-gradient(circle at 92% 18%,#b8caff 0 1.1px,transparent 2.2px);
+ opacity:.48;animation:cosmicStarPulse 4.8s ease-in-out infinite alternate;
+}
+.dash-welcome .welcome-copy{position:relative;z-index:2;}
+.dash-welcome #field{z-index:1;}
+@keyframes cosmicStarTwinkle{0%{opacity:.48;transform:translate3d(0,0,0)}100%{opacity:1;transform:translate3d(0,-1px,0)}}
+@keyframes cosmicStarPulse{0%{opacity:.18}100%{opacity:.72}}
+@media(prefers-reduced-motion:reduce){.dash-welcome .cosmic-starfield,.dash-welcome .cosmic-starfield:after{animation:none}}
