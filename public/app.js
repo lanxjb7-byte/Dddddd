@@ -1279,6 +1279,18 @@ async function particles(){
   const u=Math.max(1e-7,Math.random()),v=Math.random();
   return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
  };
+ // Shared soft circular sprite: keeps every point-cloud particle round, never square.
+ const particleSpriteCanvas=document.createElement('canvas');
+ particleSpriteCanvas.width=particleSpriteCanvas.height=64;
+ const particleSpriteContext=particleSpriteCanvas.getContext('2d');
+ const particleGlow=particleSpriteContext.createRadialGradient(32,32,0,32,32,32);
+ particleGlow.addColorStop(0,'rgba(255,255,255,1)');
+ particleGlow.addColorStop(.34,'rgba(255,255,255,.96)');
+ particleGlow.addColorStop(.72,'rgba(255,255,255,.42)');
+ particleGlow.addColorStop(1,'rgba(255,255,255,0)');
+ particleSpriteContext.fillStyle=particleGlow;
+ particleSpriteContext.fillRect(0,0,64,64);
+ const particleSprite=new T.CanvasTexture(particleSpriteCanvas);
  function addPoints(values,options={}){
   if(!values.length)return null;
   const geometry=new T.BufferGeometry();
@@ -1286,6 +1298,8 @@ async function particles(){
   const material=new T.PointsMaterial({
    color:options.color??0x9bdcff,
    size:options.size??.025,
+   map:particleSprite,
+   alphaTest:.025,
    transparent:options.transparent??true,
    opacity:options.opacity??.8,
    sizeAttenuation:true,
@@ -1618,6 +1632,33 @@ async function particles(){
   }
   subjectObjects.length=0;
  }
+ function addInteriorSpeckles(mode){
+  // Fine-grain stellar dust layered INSIDE every cosmic model, not only in the background.
+  // Sample the existing model points so the extra grains follow each object's actual silhouette.
+  const sourceObjects=subjectObjects.slice();
+  const candidates=[];
+  for(const object of sourceObjects){
+   const attribute=object.geometry?.getAttribute('position');
+   if(!attribute)continue;
+   const stride=Math.max(1,Math.floor(attribute.count/2600));
+   for(let i=0;i<attribute.count;i+=stride){
+    if(Math.random()>.34)continue;
+    const x=attribute.getX(i),y=attribute.getY(i),z=attribute.getZ(i);
+    const spread=.006;
+    candidates.push(x+(Math.random()-.5)*spread,y+(Math.random()-.5)*spread,z+(Math.random()-.5)*spread);
+   }
+  }
+  const maxCount=isMobile?1450:2600;
+  if(candidates.length>maxCount*3){
+   const compact=[];
+   for(let i=0;i<candidates.length/3;i++){
+    if(i%Math.ceil(candidates.length/3/maxCount)===0)compact.push(candidates[i*3],candidates[i*3+1],candidates[i*3+2]);
+   }
+   candidates.length=0;candidates.push(...compact);
+  }
+  const tint=mode==='sun'?0xFFE6A0:mode==='black-hole'?0xFFE2C2:mode==='nebula'?0xE8D9FF:mode==='earth'?0xD7F3FF:0xE4EEFF;
+  addPoints(candidates,{color:tint,size:isMobile?.012:.014,opacity:.48,speed:.012,axis:'y'});
+ }
  function buildMode(mode,initial=false){
   clearSubject();currentMode=mode;subjectRotationX=0;subjectRotationY=0;
   subjectFade=initial?1:0;cameraTargetX=subjectX;cameraTargetY=subjectY;
@@ -1630,6 +1671,7 @@ async function particles(){
   else if(mode==='sombrero')makeSombrero();
   else if(mode==='nebula')makeNebula();
   else spiralGalaxy({arms:4,count:isMobile?3900:6900,radius:3.1,twist:1.32,spread:.105,core:0xFFE9B6,arm:0x73C9FF,secondary:0xA58FFF,tilt:.38,barred:true});
+  addInteriorSpeckles(mode);
   subjectObjects.forEach(object=>{object.userData.codexBaseRotation={x:object.rotation.x,y:object.rotation.y,z:object.rotation.z};object.userData.codexBaseOpacity=object.material.opacity; if(!initial){object.material.transparent=true;object.material.opacity=0;}});
   spinRate=mode==='black-hole'?.095:mode==='earth'?.12:mode==='sun'?.085:mode==='nebula'?.035:.055;
   applySubjectRotation();
@@ -1656,9 +1698,10 @@ async function particles(){
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
   const compact=width<560,medium=width<900;
-  subjectScale=compact?.62:medium?.82:1;
-  subjectX=compact?.45:medium?2.15:3.15;
-  subjectY=compact?1.35:medium?.35:.08;
+  subjectScale=compact?.56:medium?.82:1;
+  // Keep the cosmic model in the right-hand visual lane so it never sits behind the hero title.
+  subjectX=compact?3.05:medium?2.15:3.15;
+  subjectY=compact?.28:medium?.35:.08;
   cameraTargetX=subjectX;cameraTargetY=subjectY;
   for(const object of subjectObjects){object.position.set(subjectX,subjectY,0);object.scale.setScalar(subjectScale);}
   camera.position.z=zoomLevel;
