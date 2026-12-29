@@ -1,4 +1,4 @@
-# CODEX ACADEMY V5.9.1 — WEBSITE COMMAND ENGINE + LIVE PREVIEW
+# CODEX ACADEMY V6.0 — COSMIC DASHBOARD ENGINE
 
 Website belajar coding dengan Firebase Authentication, Firestore progress sync, HTML/CSS/JS playground, AI Teacher, AI Code Review, dan AI-generated quiz.
 
@@ -224,3 +224,12 @@ Key CREATE WEBSITE PRO tetap memakai secret yang sebelumnya dipakai oleh endpoin
 - Preview berjalan dalam iframe sandbox tanpa izin same-origin. Uji navigasi dan interaksi sebelum mengunduh ZIP.
 - Tombol DOWNLOAD WEBSITE ZIP berada tepat di bawah Preview Live dan aktif setelah project berhasil divalidasi serta dikemas. Download tidak dimulai otomatis.
 - Preview adalah lingkungan uji browser; layanan backend, database, email, pembayaran, dan API privat tetap memerlukan konfigurasi serta pengujian deployment tersendiri.
+
+
+## CODEX V6.0 — COSMIC DASHBOARD ENGINE
+
+- Dashboard cosmic selector: Milky Way, Black Hole, Sun, Earth, Andromeda, Sombrero, and Orion Nebula.
+- Procedural Three.js point-cloud scenes, pointer parallax, ambient star field, and scene-specific color atmospheres.
+- Animation uses the display-native `requestAnimationFrame` cadence with an on-screen FPS monitor; up to 120 FPS is possible only when the display, browser, and GPU support it.
+- Adaptive renderer pixel ratio reduces GPU load on slower devices; the scene pauses off-screen and respects `prefers-reduced-motion`.
+- The cosmic models are real-time procedural visualizations, not scientific simulations or literal photographic reproductions.
