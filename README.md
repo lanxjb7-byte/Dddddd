@@ -256,9 +256,28 @@ This revision upgrades the dashboard's seven interactive Three.js point-cloud sc
 The orbit controls now apply a coherent rotation offset across all layers of the selected object. Drag/swipe inertia is time-based so motion is less dependent on a 60/90/120 Hz display. Pinch/scroll zoom, auto-rotate, and reset controls remain available. The FPS display reports observed browser frame rate; 120 FPS is only possible when the display, browser, GPU, and workload support it. The visualizations are procedural educational approximations, not literal scientific renderings.
 
 
-## CODEX Cosmic Engine V8.3 — NASA-reference visual pass
+## CODEX Cosmic Engine V8.4 — NASA-reference visual pass
 
 - Black Hole scene rebuilt as an edge-on accretion disk with dark event-horizon shadow, thin photon rings, and upper/lower gravitational-lensing arcs.
 - Milky Way and Andromeda gain 3D spiral filaments and dust-lane structure.
 - Visual morphology references: NASA Goddard black-hole accretion-disk visualization; NASA Milky Way overview; NASA Hubble Sombrero and Orion Nebula imagery.
 - The scene is an educational artistic rendering, not a relativistic ray-tracing simulation or a reproduction of NASA imagery.
+
+
+## V8.5 — 11-Layer Cosmic Shader Pipeline
+
+The cosmic surface shader now layers the 11 requested effects:
+
+1. **Procedural Noise** — animated FBM detail on the surface.
+2. **Bump Mapping** — finite-difference procedural height gradients perturb the surface normal.
+3. **Roughness Map** — procedural roughness controls specular width and intensity.
+4. **Ambient Occlusion** — procedural cavity/density darkening.
+5. **Directional Shadow** — solar terminator and directional receiving-light response.
+6. **Subsurface Scattering** — back-scattered warm/cool light approximation.
+7. **Planar Reflection** — reflection-vector environment band/highlight approximation.
+8. **Fresnel Rim** — view-angle-dependent rim lighting.
+9. **Distance Fog** — depth-buffer-based deep-space atmospheric fade.
+10. **Emissive Bloom** — shader-local emissive highlight glow.
+11. **ACES Tone Mapping** — ACES filmic renderer tone mapping.
+
+**Rendering accuracy note:** these effects are real-time shader approximations designed for the bundled lightweight Three.js engine. The current custom engine bundle does not expose a post-processing composer, shadow-map light stack, or reflection render-target pipeline. Therefore the AO, shadowing, SSS, planar reflection and bloom are shader-based approximations, not full physically based offline rendering or true blurred screen-space bloom.
