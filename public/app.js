@@ -1252,7 +1252,10 @@ async function particles(){
  let T,renderer;
  try{
   T=await import('./three.js');
-  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:initialQuality!=='smooth',powerPreference:'high-performance',preserveDrawingBuffer:true});
+  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true});
+  // HDR-style highlight roll-off with sRGB output where supported.
+  // Native HDR10 depends on the browser, GPU, OS and display; this is not a guarantee of HDR10.
+  try{renderer.toneMapping=4;renderer.toneMappingExposure=1.18;renderer.outputColorSpace='srgb';}catch(colorPipelineError){console.debug('Optional color pipeline fallback:',colorPipelineError);}
  }catch(error){
   console.warn('Codex cosmic engine unavailable; dashboard remains usable.',error);
   canvas.hidden=true;
@@ -1276,9 +1279,9 @@ async function particles(){
  let currentMode='milky-way';
  let qualityPreset=initialQuality;
  const qualityProfile=()=>({
-  smooth:{dpr:isMobile ? .92 : 1.0,sphere:isMobile?40:52,plane:isMobile?48:64,stars:isMobile?650:980,glow:.78,cloudLayers:3},
-  max:{dpr:isMobile ? 1.18 : 1.5,sphere:isMobile?64:88,plane:isMobile?88:112,stars:isMobile?1250:1900,glow:1.12,cloudLayers:5},
-  ultra:{dpr:isMobile ? 1.48 : 2.0,sphere:isMobile?96:128,plane:isMobile?128:176,stars:isMobile?2100:3200,glow:1.62,cloudLayers:8}
+  smooth:{dpr:isMobile ? .95 : 1.0,sphere:isMobile?48:64,plane:isMobile?64:80,stars:isMobile?800:1200,glow:.88,cloudLayers:3},
+  max:{dpr:isMobile ? 1.18 : 1.55,sphere:isMobile?72:104,plane:isMobile?104:144,stars:isMobile?1600:2400,glow:1.22,cloudLayers:6},
+  ultra:{dpr:isMobile ? 1.30 : 2.0,sphere:isMobile?112:160,plane:isMobile?160:224,stars:isMobile?2800:4400,glow:1.78,cloudLayers:10}
  }[qualityPreset]||{dpr:1.18,sphere:64,plane:88,stars:1250,glow:1.12,cloudLayers:5});
  let subjectScale=1,subjectX=3.25,subjectY=0;
  let subjectRotationX=0,subjectRotationY=0,spinRate=.065,lastDragTime=0;
@@ -1372,6 +1375,7 @@ async function particles(){
   mesh.position.set(options.x||0,options.y||0,options.z||0);mesh.scale.set(options.sx??1,options.sy??1,options.sz??1);
   if(options.rx)mesh.rotation.x=options.rx;if(options.ry)mesh.rotation.y=options.ry;if(options.rz)mesh.rotation.z=options.rz;
   mesh.userData.codexBaseOpacity=options.opacity??1;mesh.userData.codexSpin=options.spin||0;
+  mesh.userData.codexScreenFixed=!!options.screenFixed;
   mesh.userData.codexBasePosition={x:mesh.position.x,y:mesh.position.y,z:mesh.position.z};
   mesh.userData.codexBaseScale={x:mesh.scale.x,y:mesh.scale.y,z:mesh.scale.z};
   scene.add(mesh);subjectObjects.push(mesh);return mesh;
@@ -1385,19 +1389,25 @@ async function particles(){
  const blackDiscFragment=`
   void main(){
    vec2 p=vUv*2.0-1.0;float r=length(p);float a=atan(p.y,p.x);
-   float edge=1.0-smoothstep(.83,1.04,r);
-   float innerHeat=exp(-abs(r-.405)*10.0);
-   float outerHeat=exp(-abs(r-.68)*5.0);
-   float turbulence=fbm(vec3(p*8.0,uTime*.055));
-   float filaments=fbm(vec3(p*18.0+vec2(sin(a*3.0),cos(a*4.0)),uTime*.09));
-   float spiral=.5+.5*sin(a*4.5+log(max(r,.035))*10.5-uTime*.46+filaments*2.2);
-   float hot=clamp(innerHeat*.83+outerHeat*.28+spiral*.16+turbulence*.12,0.0,1.0);
-   vec3 col=mix(vec3(.12,.009,.018),vec3(.93,.12,.018),outerHeat*.72+spiral*.13);
-   col=mix(col,vec3(1.0,.39,.075),innerHeat*.88);
-   col=mix(col,vec3(1.0,.91,.72),smoothstep(.72,1.0,innerHeat+filaments*.17)*.94);
-   col+=vec3(.34,.075,.025)*turbulence;
-   float alpha=edge*(.14+hot*.78)*uOpacity;
-   gl_FragColor=vec4(col*uGlow,alpha);
+   float innerMask=smoothstep(.155,.205,r);
+   float outerMask=1.0-smoothstep(.79,.96,r);
+   float diskMask=innerMask*outerMask;
+   float turbulence=fbm(vec3(p*8.5,uTime*.10));
+   float fine=fbm(vec3(p*22.0+vec2(sin(a*3.0),cos(a*4.0)),uTime*.18));
+   float hotKnot=pow(max(0.0,.5+.5*sin(a*9.0-r*16.0+uTime*.75+fine*2.7)),8.0);
+   float innerRing=exp(-abs(r-.225)*28.0);
+   float middleRing=exp(-abs(r-.43)*7.5);
+   float outerRing=exp(-abs(r-.69)*4.3);
+   float doppler=.62+.52*max(0.0,cos(a-.45));
+   vec3 col=mix(vec3(.11,.012,.018),vec3(.58,.055,.018),clamp(turbulence*.8+outerRing*.32,0.0,1.0));
+   col=mix(col,vec3(1.0,.22,.035),clamp(middleRing*.82+hotKnot*.22,0.0,1.0));
+   col=mix(col,vec3(1.0,.62,.25),clamp(innerRing*.94+fine*.12,0.0,1.0));
+   col=mix(col,vec3(1.0,.96,.84),clamp(innerRing*.72+hotKnot*.18,0.0,1.0));
+   col*=doppler;
+   col+=vec3(.22,.035,.012)*turbulence+vec3(.32,.095,.025)*hotKnot;
+   float wisps=smoothstep(.38,.82,fine*.64+turbulence*.36);
+   float alpha=diskMask*(.16+middleRing*.28+innerRing*.43+wisps*.24+hotKnot*.16);
+   gl_FragColor=vec4(col*uGlow,alpha*uOpacity);
   }
  `;
  const sunFragment=`
@@ -1430,6 +1440,28 @@ async function particles(){
  const glowFragment=`
   void main(){float fres=pow(1.0-max(0.0,abs(normalize(vNormalLocal).z)),2.2);float n=fbm(vPos*5.0+vec3(0,uTime*.02,0));vec3 col=mix(uColorA,uColorB,n*.55+.2);float alpha=(.08+fres*.5+n*.12)*uOpacity;gl_FragColor=vec4(col*uGlow,alpha);}
  `;
+ const exoplanetSurfaceFragment=`
+  void main(){
+   vec3 p=normalize(vPos)*4.9;
+   float continents=fbm(p+vec3(0.0,uTime*.006,0.0));
+   float ridges=fbm(p*2.7+vec3(7.1,1.4,3.2));
+   float bands=.5+.5*sin(vUv.y*42.0+fbm(p*1.8)*5.5);
+   float clouds=fbm(p*3.6+vec3(uTime*.012,2.0,0.0));
+   float surface=smoothstep(.28,.78,continents*.72+ridges*.28);
+   vec3 base=mix(uColorA,uColorB,surface*.76+bands*.16);
+   base=mix(base,vec3(.88,.83,.75),smoothstep(.68,.88,clouds)*.22);
+   float craters=smoothstep(.7,.92,fbm(p*7.3+4.7));
+   base*=1.0-craters*.12;
+   float limb=.58+.42*max(0.0,normalize(vNormalLocal).z);
+   float terminator=smoothstep(-.28,.46,normalize(vNormalLocal).z);
+   vec3 night=base*vec3(.13,.18,.3);
+   vec3 color=mix(night,base*limb,terminator);
+   gl_FragColor=vec4(color*uGlow,uOpacity);
+  }
+ `;
+ const blackHoleVoidFragment=`
+  void main(){float rim=pow(1.0-max(0.0,normalize(vNormalLocal).z),3.2);float ripple=fbm(vPos*13.0+vec3(0.0,uTime*.025,0.0));vec3 col=vec3(.001,.002,.008)+vec3(.014,.025,.065)*rim+vec3(.018,.045,.09)*rim*ripple*.45;gl_FragColor=vec4(col,uOpacity);}
+ `;
  const distantFlareFragment=`
   void main(){vec2 p=(vUv-.5)*2.0;float r=length(p);float a=atan(p.y,p.x);float core=exp(-r*17.0);float halo=exp(-r*2.8);float rays=pow(abs(cos(a*8.0)),25.0)*exp(-r*3.8);float spikeX=exp(-abs(p.y)*58.0)*exp(-abs(p.x)*1.4);float spikeY=exp(-abs(p.x)*58.0)*exp(-abs(p.y)*1.4);vec3 c=mix(vec3(1.0,.22,.035),vec3(1.0,.91,.68),clamp(core*1.5+rays*.72,0.0,1.0));float alpha=(core*.88+halo*.12+rays*.24+(spikeX+spikeY)*.055)*(1.0-smoothstep(.76,1.0,r))*uOpacity;gl_FragColor=vec4(c*uGlow,alpha);}
  `;
@@ -1459,6 +1491,36 @@ async function particles(){
   const path=[];for(let i=0;i<=42;i++){const t=i/42*2.9*sign;path.push([Math.sin(i*.12)*.025,t,Math.cos(i*.17)*.018]);}
   return addSubjectMesh(makeTubeGeometry(path,.035,8),glowFragment,{colorA,colorB,opacity:.66,additive:true,spin:.01});
  }
+ function addLensingArc(radius,startAngle,endAngle,tube,colorA,colorB,opacity,z=.16){
+  const path=[],steps=Math.max(84,qualityProfile().plane);
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,a=startAngle+(endAngle-startAngle)*t;
+   const ripple=Math.sin(a*5.0+qualityProfile().glow)*.008;
+   const r=radius+ripple;
+   path.push([Math.cos(a)*r,Math.sin(a)*r,z+Math.sin(a*2.0)*.012]);
+  }
+  const arc=addSubjectMesh(makeTubeGeometry(path,tube,8),glowFragment,{colorA,colorB,opacity,additive:true,screenFixed:true});
+  return arc;
+ }
+ function addGalaxyFilaments(arms=4,radius=2.8,turns=4.7,opacity=.52){
+  for(let arm=0;arm<arms;arm++){
+   const path=[],steps=qualityPreset==='ultra'?220:144;
+   for(let i=0;i<=steps;i++){
+    const t=i/steps,r=.34+t*radius,a=arm*Math.PI*2/arms+t*turns;
+    const y=Math.sin(t*19+arm*1.7)*(.018+t*.025);
+    path.push([Math.cos(a)*r,y,Math.sin(a)*r]);
+   }
+   addSubjectMesh(makeTubeGeometry(path,qualityPreset==='ultra'?.027:.019,qualityPreset==='ultra'?8:6),glowFragment,{
+    colorA:arm%2?[.28,.55,.92]:[.48,.68,.98],colorB:arm%2?[.84,.63,.94]:[1,.83,.58],opacity,additive:true,spin:(arm%2?1:-1)*.004
+   });
+   const dustPath=[];
+   for(let i=0;i<=steps;i++){
+    const t=i/steps,r=.52+t*radius*.94,a=arm*Math.PI*2/arms+t*turns+.12;
+    dustPath.push([Math.cos(a)*r,Math.sin(t*16+arm)*.012,Math.sin(a)*r]);
+   }
+   addSubjectMesh(makeTubeGeometry(dustPath,qualityPreset==='ultra'?.012:.008,5),glowFragment,{colorA:[.035,.045,.085],colorB:[.12,.15,.23],opacity:.42,depthWrite:false});
+  }
+ }
  function addNasaInspiredCosmic(mode){
   const q=qualityProfile(),s=q.sphere,p=q.plane;
   if(mode==='milky-way'||mode==='andromeda'){
@@ -1467,17 +1529,55 @@ async function particles(){
    addSubjectMesh(makeSphereGeometry(isAndromeda?.78:.72,s,Math.round(s*.66)),glowFragment,{colorA:[1,.76,.48],colorB:[.98,.91,.72],opacity:.98,depthWrite:true,sz:isAndromeda?1.03:1});
    addSubjectMesh(makeSphereGeometry(1.35,s,Math.round(s*.66)),glowFragment,{colorA:[.2,.36,.68],colorB:[.62,.43,.82],opacity:.2,depthWrite:false,sx:1.85,sy:.24,sz:1.45,spin:.012});
    addRing(isAndromeda?1.5:1.4,.018,[.3,.62,.95],[.72,.56,.98],.36);
+   // Multi-layer, volumetric spiral filaments echo the dusty blue arms and
+   // old stellar bulge visible in NASA/ESA galaxy observations.
+   addGalaxyFilaments(isAndromeda?2:4,isAndromeda?2.72:2.58,isAndromeda?5.2:6.1,isAndromeda?.56:.48);
+   addSubjectMesh(makeSphereGeometry(isAndromeda?.94:.88,s,Math.round(s*.72)),glowFragment,{
+    colorA:[.72,.59,.43],colorB:[1,.91,.73],opacity:.28,depthWrite:false,sx:1.1,sy:.48,sz:1.08
+   });
    if(qualityPreset==='ultra'){
-    const ribbonPath=[];for(let i=0;i<=140;i++){const t=i/140,r=.62+t*2.62,a=t*(isAndromeda?10.3:13.4);ribbonPath.push([Math.cos(a)*r,Math.sin(a*1.7)*.025,Math.sin(a)*r]);}
-    addSubjectMesh(makeTubeGeometry(ribbonPath,.018,5),glowFragment,{colorA:[.3,.68,1],colorB:[.9,.65,.95],opacity:.42,additive:true});
+    for(let lane=0;lane<2;lane++){
+     const dust=[];for(let i=0;i<=170;i++){const t=i/170,r=.72+t*2.45,a=(lane*Math.PI)+(t*(isAndromeda?5.2:6.1));dust.push([Math.cos(a)*r,Math.sin(t*23+lane)*.022,Math.sin(a)*r]);}
+     addSubjectMesh(makeTubeGeometry(dust,.015,5),glowFragment,{colorA:[.08,.07,.13],colorB:[.2,.18,.25],opacity:.36,depthWrite:false});
+    }
    }
   }else if(mode==='black-hole'){
-   addSubjectMesh(makePlaneGeometry(7.35,p),blackDiscFragment,{colorA:[1,.28,.05],colorB:[1,.82,.55],opacity:1,depthWrite:false,rx:.10});
-   addSubjectMesh(makeSphereGeometry(.62,s,Math.round(s*.66)),`void main(){float r=length(vPos);vec3 col=vec3(.001,.002,.008);gl_FragColor=vec4(col,1.0);}`,{opacity:1,transparent:false,depthWrite:true});
-   addRing(.69,.026,[1,.76,.42],[1,.97,.83],1);
-   addRing(.84,.018,[.72,.3,.12],[1,.66,.34],.68);
-   addRing(1.04,.012,[.48,.18,.08],[1,.48,.18],.32);
-   addJet(1,[.3,.68,1],[.8,.5,1]);addJet(-1,[.3,.68,1],[.8,.5,1]);
+   // Edge-on black-hole system guided by NASA Goddard's accretion-disk
+   // visualization: horizontal hot disk, dark shadow, and lensed far-side arcs.
+   // The accretion plane is XZ (edge-on from the default camera on +Z).
+   addSubjectMesh(makePlaneGeometry(8.8,p),blackDiscFragment,{
+    colorA:[1,.28,.05],colorB:[1,.92,.72],opacity:.98,depthWrite:false,rx:Math.PI*.5-.18,z:0,spin:.026
+   });
+   // A dark spherical shadow sits in front of the disk; its faint rim is not
+   // a glowing solid planet, but the silhouette of the black-hole shadow.
+   addSubjectMesh(makeSphereGeometry(1.04,s,Math.round(s*.78)),blackHoleVoidFragment,{
+    opacity:1,transparent:false,depthWrite:true,z:.035
+   });
+   // Narrow photon rings and a pair of broad lensed arcs remain screen-facing
+   // while the accretion flow can rotate around its own axis.
+   const photon=addRing(1.105,.014,[1,.86,.62],[1,1,.92],.98);photon.position.z=.115;photon.userData.codexBasePosition.z=.115;photon.userData.codexScreenFixed=true;
+   const innerPhoton=addRing(1.145,.007,[1,.48,.2],[1,.9,.72],.78);innerPhoton.position.z=.13;innerPhoton.userData.codexBasePosition.z=.13;innerPhoton.userData.codexScreenFixed=true;
+   addLensingArc(1.48,.09,Math.PI-.09,.032,[1,.39,.13],[1,.94,.75],.94,.17);
+   addLensingArc(1.48,Math.PI+.09,Math.PI*2-.09,.022,[.8,.23,.09],[1,.73,.42],.52,.165);
+   // A very faint outer halo makes the surrounding space feel deep, not boxed.
+   const halo=addSubjectMesh(makeSphereGeometry(1.72,s,Math.round(s*.7)),glowFragment,{
+    colorA:[.12,.075,.075],colorB:[.82,.31,.12],opacity:.13,depthWrite:false,z:-.12,sx:1.03,sy:.92,sz:.8
+   });halo.userData.codexScreenFixed=true;
+   // Turbulent bright knots are built into the animated shader, while a few
+   // thin plasma filaments add a photographic gas-flow structure.
+   for(let arm=0;arm<2;arm++){
+    const path=[],steps=qualityPreset==='ultra'?190:128;
+    for(let i=0;i<=steps;i++){
+     const t=i/steps,r=.82+t*2.45,a=arm*Math.PI+t*5.7;
+     const y=(arm===0?1:-1)*(.018+Math.sin(t*16+arm)*.013);
+     path.push([Math.cos(a)*r,y,Math.sin(a)*r]);
+    }
+    const filament=addSubjectMesh(makeTubeGeometry(path,qualityPreset==='ultra'?.019:.013,6),glowFragment,{
+     colorA:arm?[.78,.16,.055]:[1,.52,.18],colorB:arm?[1,.7,.42]:[1,.96,.8],opacity:qualityPreset==='ultra'?.58:.38,additive:true,spin:arm?.018:-.015
+    });
+   }
+   // Keep the jets off by default: the supplied visual reference is dominated
+   // by the lensed disk and shadow, not by a bright vertical jet.
   }else if(mode==='sun'){
    addSubjectMesh(makeSphereGeometry(1.28,s,Math.round(s*.66)),sunFragment,{opacity:1,transparent:false,depthWrite:true,spin:.025});
    addSubjectMesh(makeSphereGeometry(1.47,s,Math.round(s*.66)),glowFragment,{colorA:[1,.18,.025],colorB:[1,.72,.18],opacity:.33,depthWrite:false,sx:1.02,sy:1.02,sz:1.02});
@@ -1508,6 +1608,33 @@ async function particles(){
    if(qualityPreset==='ultra'){
     const filament=[];for(let i=0;i<=90;i++){const t=i/90;filament.push([-1.7+t*3.2,.6*Math.sin(t*7.2)+.13*Math.sin(t*21),.1*Math.cos(t*9)]);}
     addSubjectMesh(makeTubeGeometry(filament,.028,6),glowFragment,{colorA:[.24,.68,1],colorB:[.92,.37,.76],opacity:.52,additive:true});
+   }
+  }else if(mode==='exoplanets'){
+   // Artist-style view based on NASA-catalogued TRAPPIST-1 worlds.
+   // Layout and apparent sizes are enlarged for visibility, not to scale.
+   // Surface appearances are illustrative because these planets have not been directly photographed as landscapes.
+   addSubjectMesh(makeSphereGeometry(.34,s,Math.round(s*.7)),sunFragment,{opacity:1,transparent:false,depthWrite:true,spin:.018});
+   addSubjectMesh(makeSphereGeometry(.62,s,Math.round(s*.7)),glowFragment,{colorA:[1,.25,.07],colorB:[1,.72,.34],opacity:.34,depthWrite:false});
+   const worlds=[
+    {name:'TRAPPIST-1 b',r:1.02,a:-2.52,size:.19,c1:[.28,.16,.13],c2:[.82,.42,.28]},
+    {name:'TRAPPIST-1 c',r:1.28,a:-1.53,size:.205,c1:[.22,.16,.19],c2:[.68,.43,.38]},
+    {name:'TRAPPIST-1 d',r:1.53,a:-.55,size:.18,c1:[.14,.24,.28],c2:[.48,.64,.67]},
+    {name:'TRAPPIST-1 e',r:1.84,a:.25,size:.205,c1:[.12,.24,.25],c2:[.42,.68,.62]},
+    {name:'TRAPPIST-1 f',r:2.18,a:1.20,size:.24,c1:[.18,.26,.42],c2:[.64,.73,.88]},
+    {name:'TRAPPIST-1 g',r:2.48,a:2.14,size:.26,c1:[.22,.19,.3],c2:[.67,.48,.67]},
+    {name:'TRAPPIST-1 h',r:2.78,a:3.12,size:.19,c1:[.27,.25,.23],c2:[.68,.61,.51]}
+   ];
+   worlds.forEach((world,index)=>{
+    addSubjectMesh(makeRingGeometry(1,.006,Math.max(120,p),6),glowFragment,{colorA:[.22,.42,.72],colorB:[.52,.7,.92],opacity:.18,sx:world.r,sy:world.r*.58,sz:1,z:-.16});
+    const px=Math.cos(world.a)*world.r,py=Math.sin(world.a)*world.r*.58;
+    addSubjectMesh(makeSphereGeometry(world.size,s,Math.round(s*.66)),exoplanetSurfaceFragment,{colorA:world.c1,colorB:world.c2,opacity:1,transparent:false,depthWrite:true,x:px,y:py,z:.16+index*.012,spin:.012+(index%3)*.003});
+    addSubjectMesh(makeSphereGeometry(world.size*1.13,s,Math.round(s*.66)),glowFragment,{colorA:[.18,.38,.62],colorB:[.58,.78,.98],opacity:.12,depthWrite:false,x:px,y:py,z:.15+index*.012});
+   });
+   if(qualityPreset==='ultra'){
+    for(let k=0;k<3;k++){
+     const stream=[];for(let i=0;i<=120;i++){const t=i/120,a=t*Math.PI*2+k*2.094,r=2.95+t*.12;stream.push([Math.cos(a)*r,Math.sin(a)*r*.58,-.32-k*.025]);}
+     addSubjectMesh(makeTubeGeometry(stream,.012,5),glowFragment,{colorA:[.22,.52,.82],colorB:[.72,.56,.9],opacity:.32,additive:true,spin:.003});
+    }
    }
   }
  }
@@ -1556,11 +1683,15 @@ async function particles(){
   for(const object of subjectObjects){
    const base=object.userData.codexBaseRotation||{x:0,y:0,z:0};
    if(currentMode==='black-hole'){
-    // Spin the accretion structure around its viewing axis, so auto-rotate
-    // never turns the entire disk edge-on into a thin vertical line.
-    object.rotation.x=base.x+subjectRotationX*.24;
-    object.rotation.y=base.y+subjectRotationY*.08;
-    object.rotation.z=base.z+subjectRotationY+(object.userData.codexSelfRotationY||0);
+    if(object.userData.codexScreenFixed){
+     object.rotation.x=base.x;object.rotation.y=base.y;object.rotation.z=base.z;
+    }else{
+     // The disk remains edge-on during the automatic spin; drag can still
+     // tilt the view, while the lensing arches retain their optical silhouette.
+     object.rotation.x=base.x+subjectRotationX*.18;
+     object.rotation.y=base.y+subjectRotationY+(object.userData.codexSelfRotationY||0);
+     object.rotation.z=base.z;
+    }
    }else{
     object.rotation.x=base.x+subjectRotationX;
     object.rotation.y=base.y+subjectRotationY+(object.userData.codexSelfRotationY||0);
@@ -1910,20 +2041,21 @@ async function particles(){
  function buildMode(mode,initial=false){
   clearSubject();currentMode=mode;subjectRotationX=0;subjectRotationY=0;
   subjectFade=initial?1:0;cameraTargetX=0;cameraTargetY=0;
-  modeTransition=initial?null:{started:performance.now(),duration:1150,fromZoom:Math.max(zoomLevel,16),toZoom:11.5};
+  modeTransition=initial?null:{started:performance.now(),duration:1250,fromZoom:Math.max(zoomLevel,16),toZoom:mode==='black-hole'?8.9:11.5};
   if(!initial)zoomLevel=Math.max(zoomLevel,16);
   addNasaInspiredCosmic(mode);
   subjectObjects.forEach(object=>{object.userData.codexBaseRotation={x:object.rotation.x,y:object.rotation.y,z:object.rotation.z};object.userData.codexBaseOpacity=object.material.uniforms?.uOpacity?.value??object.material.opacity??1; if(!initial){object.material.transparent=true;if(object.material.uniforms?.uOpacity)object.material.uniforms.uOpacity.value=0;object.material.opacity=0;}});
-  spinRate=mode==='black-hole'?.095:mode==='earth'?.12:mode==='sun'?.085:mode==='nebula'?.035:.055;
+  spinRate=mode==='black-hole'?.018:mode==='earth'?.12:mode==='sun'?.085:mode==='nebula'?.035:mode==='exoplanets'?.018:.055;
   applySubjectRotation();
   const descriptions={
    'milky-way':'Bima Sakti · spiral arms, star fields, and a luminous galactic core.',
-   'black-hole':'Black Hole · dark central shadow, bright photon ring, lensed disk, and polar jets.',
+   'black-hole':'Black Hole · dark event-horizon shadow, horizontal hot accretion disk, photon ring, and gravitationally lensed light.',
    'sun':'Sun · layered solar surface, active prominences, corona, and sunspot regions.',
    'earth':'Earth · blue oceans, continental regions, cloud bands, and atmospheric glow.',
    'andromeda':'Andromeda · broad twin spiral arms, stellar halo, and a bright galactic core.',
    'sombrero':'Sombrero Galaxy · edge-on disk, central bulge, and a dark dust lane.',
-   'nebula':'Orion Nebula · layered star-forming gas clouds and a bright central star cluster.'
+   'nebula':'Orion Nebula · layered star-forming gas clouds and a bright central star cluster.',
+   'exoplanets':'TRAPPIST-1 · seven catalogued rocky worlds in an artist-style system visualization.'
   };
   const description=$('#cosmicModeDescription');if(description)description.textContent=descriptions[mode]||descriptions['milky-way'];
   hero.dataset.cosmicMode=mode;
@@ -1939,7 +2071,7 @@ async function particles(){
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
   const compact=width<560,medium=width<900;
-  subjectScale=compact?.78:medium?.9:1;
+  subjectScale=currentMode==='black-hole'?(compact?.96:1):(compact?.78:medium?.9:1);
   // Keep the camera aimed at the center while the model itself sits in the
   // right-hand lane. Aiming at subjectX would cancel the offset and center it.
   subjectX=0;
@@ -2019,7 +2151,7 @@ async function particles(){
  },{passive:false});
  if(zoomControl){zoomControl.addEventListener('input',()=>applyZoom(zoomControl.value));applyZoom(zoomControl.value);}
  if(autoRotateButton){autoRotateButton.addEventListener('click',()=>{autoRotate=!autoRotate;autoRotateButton.setAttribute('aria-pressed',String(autoRotate));autoRotateButton.textContent='AUTO ROTATE · '+(autoRotate?'ON':'OFF');});}
- if(resetViewButton){resetViewButton.addEventListener('click',()=>{subjectRotationX=0;subjectRotationY=0;dragVelocityX=0;dragVelocityY=0;applySubjectRotation();pointerX=0;pointerY=0;applyZoom(11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
+ if(resetViewButton){resetViewButton.addEventListener('click',()=>{subjectRotationX=0;subjectRotationY=0;dragVelocityX=0;dragVelocityY=0;applySubjectRotation();pointerX=0;pointerY=0;applyZoom(currentMode==='black-hole'?8.9:11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
  function applyQualityPreset(value,rebuild=true){
   qualityPreset=['smooth','max','ultra'].includes(value)?value:'max';
   const profile=qualityProfile();renderDpr=Math.min(nativeDpr,profile.dpr);renderer.setPixelRatio(renderDpr);
@@ -2041,7 +2173,7 @@ async function particles(){
    renderer.setPixelRatio(1);renderer.setClearColor(0x030611,1);
    let blob=null,photoSize=[1080,1920];
    for(const size of [[1080,1920],[720,1280]]){
-    try{photoSize=size;renderer.setSize(size[0],size[1],false);camera.aspect=size[0]/size[1];camera.position.set(0,0,Math.max(9.2,Math.min(zoomLevel,10.8)));camera.updateProjectionMatrix();camera.lookAt(0,0,0);renderer.render(scene,camera);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)break;}catch(exportError){console.warn('Wallpaper resolution fallback:',exportError);}
+    try{photoSize=size;renderer.setSize(size[0],size[1],false);camera.aspect=size[0]/size[1];camera.position.set(0,0,currentMode==='exoplanets'?14.1:Math.max(9.2,Math.min(zoomLevel,10.8)));camera.updateProjectionMatrix();camera.lookAt(0,0,0);renderer.render(scene,camera);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)break;}catch(exportError){console.warn('Wallpaper resolution fallback:',exportError);}
    }
    if(!blob)throw new Error('Browser gagal membuat PNG.');
    const url=URL.createObjectURL(blob),link=document.createElement('a');
@@ -2075,7 +2207,7 @@ async function particles(){
   const parallax=innerWidth<760?.12:.28;
   if(!isDragging&&!isPinching){camera.position.x+=(cameraTargetX+pointerX*parallax-camera.position.x)*.035;camera.position.y+=(cameraTargetY-pointerY*parallax*.55-camera.position.y)*.035;}
   camera.lookAt(cameraTargetX,cameraTargetY,0);
-  if(modeTransition){const t=Math.min(1,(now-modeTransition.started)/modeTransition.duration),ease=t*t*(3-2*t);zoomLevel=modeTransition.fromZoom+(modeTransition.toZoom-modeTransition.fromZoom)*ease;camera.position.z=zoomLevel;subjectFade=ease;for(const object of subjectObjects){const base=object.userData.codexBaseOpacity??1;setObjectOpacity(object,base*subjectFade);}if(t>=1){modeTransition=null;zoomLevel=11.5;camera.position.z=zoomLevel;subjectFade=1;}}
+  if(modeTransition){const t=Math.min(1,(now-modeTransition.started)/modeTransition.duration),ease=t*t*(3-2*t);zoomLevel=modeTransition.fromZoom+(modeTransition.toZoom-modeTransition.fromZoom)*ease;camera.position.z=zoomLevel;subjectFade=ease;for(const object of subjectObjects){const base=object.userData.codexBaseOpacity??1;setObjectOpacity(object,base*subjectFade);}if(t>=1){const finalZoom=modeTransition.toZoom;modeTransition=null;zoomLevel=finalZoom;camera.position.z=zoomLevel;subjectFade=1;}}
   for(const object of [...fixedObjects,...subjectObjects]){const material=object.material;if(material?.uniforms?.uTime)material.uniforms.uTime.value=now*.001;if(material?.uniforms?.uGlow)material.uniforms.uGlow.value=qualityProfile().glow;if(object.userData.codexSpin)object.userData.codexSelfRotationY=(object.userData.codexSelfRotationY||0)+object.userData.codexSpin*dt;}
   if(autoRotate&&!isDragging&&!isPinching){
    subjectRotationY=(subjectRotationY+spinRate*dt*drift)%(Math.PI*2);

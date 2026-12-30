@@ -1044,3 +1044,12 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 .cosmic-quality-panel select{font-weight:800;letter-spacing:.35px}
 .cosmic-quality-panel:focus-within{border-color:#79e9ff;box-shadow:0 0 18px #49dfff25}
 @media(max-width:760px){#field{width:100%;height:100%;max-width:100%}}
+
+
+/* V8.2 — deep universe / exoplanet explorer accents */
+.exoplanet-symbol{color:#a9d7ff;background:radial-gradient(circle at 36% 34%,#d9f7ff 0 3%,#80b6ef 8%,#3d527e 34%,#101a32 72%);box-shadow:0 0 14px #67bcff28}
+.exoplanet-symbol:before{inset:4px 1px;border:1px solid #a8d9ffb8;border-radius:50%;transform:rotate(-28deg) scaleY(.38);box-shadow:0 0 9px #79c9ff66}
+.dash-welcome[data-cosmic-mode="exoplanets"]{background-image:radial-gradient(ellipse at 50% 48%,#a64d8c40 0%,#253c7040 30%,transparent 58%),linear-gradient(112deg,#030713,#0c1228 58%,#160d24)}
+.dash-welcome[data-cosmic-mode="exoplanets"] .cosmic-view-controls{border-color:#87caff77;box-shadow:inset 0 1px #fff2,0 12px 32px #0006,0 0 25px #68bcff20}
+#field{filter:saturate(1.38) contrast(1.08) brightness(1.06)}
+.dash-welcome[data-cosmic-mode="black-hole"] #field{filter:saturate(1.55) contrast(1.14) brightness(1.1)}
