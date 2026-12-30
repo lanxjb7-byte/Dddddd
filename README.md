@@ -254,3 +254,11 @@ The scenes are stylized procedural particle simulations, not scientific volumetr
 This revision upgrades the dashboard's seven interactive Three.js point-cloud scenes: Milky Way, Black Hole, Sun, Earth, Andromeda, Sombrero Galaxy, and Orion Nebula. It adds a denser black-hole shadow and photon ring, sunspot clusters, richer Earth atmosphere/cloud layers, a stronger edge-on Sombrero dust lane, and a compact bright Trapezium cluster in Orion.
 
 The orbit controls now apply a coherent rotation offset across all layers of the selected object. Drag/swipe inertia is time-based so motion is less dependent on a 60/90/120 Hz display. Pinch/scroll zoom, auto-rotate, and reset controls remain available. The FPS display reports observed browser frame rate; 120 FPS is only possible when the display, browser, GPU, and workload support it. The visualizations are procedural educational approximations, not literal scientific renderings.
+
+
+## CODEX Cosmic Engine V8.3 — NASA-reference visual pass
+
+- Black Hole scene rebuilt as an edge-on accretion disk with dark event-horizon shadow, thin photon rings, and upper/lower gravitational-lensing arcs.
+- Milky Way and Andromeda gain 3D spiral filaments and dust-lane structure.
+- Visual morphology references: NASA Goddard black-hole accretion-disk visualization; NASA Milky Way overview; NASA Hubble Sombrero and Orion Nebula imagery.
+- The scene is an educational artistic rendering, not a relativistic ray-tracing simulation or a reproduction of NASA imagery.
