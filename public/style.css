@@ -1025,3 +1025,15 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
     min-height:32px !important;
   }
 }
+
+
+/* V8.0 — NASA-inspired procedural 3D studio controls */
+.cosmic-quality-panel{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;padding:7px 9px;border:1px solid #5ad9ff48;border-radius:12px;background:linear-gradient(135deg,#0b1d2cdd,#10172bdc);box-shadow:inset 0 1px #ffffff18,0 7px 20px #0005}
+.cosmic-quality-panel label{font:800 7px 'Space Grotesk',sans-serif;letter-spacing:1.1px;color:#83b9d3}
+.cosmic-quality-panel select{max-width:90px;min-height:31px;padding:0 8px;border:1px solid #4c9cb9;border-radius:9px;background:linear-gradient(140deg,#15374a,#17243d);color:#d8f8ff;font:800 8px 'Space Grotesk',sans-serif;outline:none;color-scheme:dark}
+.cosmic-quality-panel select:focus-visible{outline:2px solid #70eaff;outline-offset:2px}
+.cosmic-quality-panel span{font:800 7px 'Space Grotesk',sans-serif;color:#74f0ff;letter-spacing:.8px}
+.cosmic-photo-btn{border-color:#5fc7a9!important;background:linear-gradient(135deg,#123d3a,#172c39)!important;color:#bafce8!important;box-shadow:inset 0 1px #ffffff20,0 0 14px #50dcb42a!important}
+.cosmic-photo-btn:disabled{opacity:.65;cursor:wait}
+@media(max-width:760px){.cosmic-quality-panel{padding:6px 7px;gap:5px}.cosmic-quality-panel select{min-height:29px;font-size:7px}.cosmic-quality-panel label{font-size:6px}}
+@media(max-width:430px){.cosmic-quality-panel{gap:4px}.cosmic-quality-panel label{display:none}.cosmic-quality-panel select{max-width:77px;padding-inline:5px}.cosmic-quality-panel span{font-size:6px}.cosmic-photo-btn{min-width:48px;padding-inline:5px!important}}

@@ -4233,3 +4233,7 @@ three/build/three.module.js:
    * SPDX-License-Identifier: MIT
    *)
 */
+
+export{ln as Mesh,cn as ShaderMaterial};
+
+export{z as Vector3};
