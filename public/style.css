@@ -1053,3 +1053,8 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 .dash-welcome[data-cosmic-mode="exoplanets"] .cosmic-view-controls{border-color:#87caff77;box-shadow:inset 0 1px #fff2,0 12px 32px #0006,0 0 25px #68bcff20}
 #field{filter:saturate(1.38) contrast(1.08) brightness(1.06)}
 .dash-welcome[data-cosmic-mode="black-hole"] #field{filter:saturate(1.55) contrast(1.14) brightness(1.1)}
+
+
+/* V8.4 — sharper ultra canvas and solar-light quality states. */
+#field{image-rendering:auto;backface-visibility:hidden;transform:translateZ(0)}
+.dash-welcome[data-cosmic-quality="ultra"] #field{filter:contrast(1.055) saturate(1.08)}
