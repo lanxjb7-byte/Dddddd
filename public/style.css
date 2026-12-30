@@ -1037,3 +1037,10 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 .cosmic-photo-btn:disabled{opacity:.65;cursor:wait}
 @media(max-width:760px){.cosmic-quality-panel{padding:6px 7px;gap:5px}.cosmic-quality-panel select{min-height:29px;font-size:7px}.cosmic-quality-panel label{font-size:6px}}
 @media(max-width:430px){.cosmic-quality-panel{gap:4px}.cosmic-quality-panel label{display:none}.cosmic-quality-panel select{max-width:77px;padding-inline:5px}.cosmic-quality-panel span{font-size:6px}.cosmic-photo-btn{min-width:48px;padding-inline:5px!important}}
+
+
+/* V8.1 — crisp ultra rendering and premium deep-space contrast */
+#field{image-rendering:auto;backface-visibility:hidden;transform:translateZ(0)}
+.cosmic-quality-panel select{font-weight:800;letter-spacing:.35px}
+.cosmic-quality-panel:focus-within{border-color:#79e9ff;box-shadow:0 0 18px #49dfff25}
+@media(max-width:760px){#field{width:100%;height:100%;max-width:100%}}
