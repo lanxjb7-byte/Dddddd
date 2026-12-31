@@ -1,6 +1,6 @@
 {
   "name": "codex-academy",
-  "version": "8.7.0",
+  "version": "8.10.0",
   "private": true,
   "dependencies": {
     "firebase-admin": "^13.0.2",

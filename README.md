@@ -297,3 +297,31 @@ The cosmic surface shader now layers the 11 requested effects:
 - Added a layered diagonal plasma beam and brighter photon ring to the Black Hole mode.
 - Added a distant shooting-star streak approximately every six seconds while Cosmic Studio is visible.
 - Expanded the mobile cosmic canvas while keeping the control dock.
+
+
+## V8.8 — TRAPPIST-1 System Shape Fix
+
+- Renamed the final Cosmic mode to **TRAPPIST-1 System**.
+- Replaced the flattened 0.58 vertical orbit compression with a compact, near-circular 3D orbital layout.
+- Added a shared orbital-plane tilt and center-based system rotation for drag/auto-rotate.
+- Tightened camera framing and wallpaper export framing for the planetary system.
+- Planet sizes and orbital spacing remain illustrative and are not to scale.
+
+
+## V8.9 — Orion Nebula Round Cloud Update
+- Rebuilt Orion Nebula as an irregular rounded gas-and-dust cloud rather than smooth overlapping planet-like blobs.
+- Added turbulent multi-layer pink/magenta and blue gas, dark dust lanes/pillars, luminous filaments, embedded Trapezium-like star cluster, and embedded stars.
+- Increased Orion Nebula framing on mobile and desktop.
+- Based on NASA/ESA Hubble Orion Nebula visual characteristics; this is a procedural artistic visualization, not a scientific volumetric reconstruction.
+
+
+## APK Build Permalinks (V8.10)
+
+- Each accepted APK build receives a unique 15-digit public ID.
+- Public status URL: `https://codexacademy.my.id/build/<15-digit-id>`.
+- Build records are persisted in Firestore collection `apkBuilds` using the `FIREBASE_SERVICE_ACCOUNT` server environment variable.
+- The public status page refreshes automatically and shows queued/running/success/failed states, GitHub Actions step conclusions, and available failure logs.
+- Successful builds expose the APK download from the GitHub Release. The release is retained independently from short-lived Actions logs.
+- The Create APK modal displays a copy-link icon beside its close button once GitHub Actions dispatch succeeds.
+
+Required server environment variables: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_API_KEY`, `GITHUB_TOKEN`, and `ALLOWED_ORIGIN`. Never expose these values in frontend files.

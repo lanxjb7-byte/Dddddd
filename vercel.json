@@ -11,6 +11,9 @@
     },
     "api/website-command.js": {
       "maxDuration": 60
+    },
+    "api/build-status.js": {
+      "maxDuration": 30
     }
   },
   "headers": [
@@ -38,6 +41,12 @@
           "value": "max-age=31536000"
         }
       ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/build/:id",
+      "destination": "/build.html?id=:id"
     }
   ]
 }
