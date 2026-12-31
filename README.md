@@ -283,10 +283,17 @@ The cosmic surface shader now layers the 11 requested effects:
 **Rendering accuracy note:** these effects are real-time shader approximations designed for the bundled lightweight Three.js engine. The current custom engine bundle does not expose a post-processing composer, shadow-map light stack, or reflection render-target pipeline. Therefore the AO, shadowing, SSS, planar reflection and bloom are shader-based approximations, not full physically based offline rendering or true blurred screen-space bloom.
 
 
-## V8.6 — Cosmic Studio Performance & Realistic Solar Lighting
+## V8.7 — Cosmic Studio Performance & Realistic Solar Lighting
 - Cosmic Studio dipindahkan dari dashboard ke item navigasi Workspace tepat di bawah CREATE WEBSITE.
 - Canvas Three.js dan shader cosmic diinisialisasi secara lazy hanya setelah Cosmic Studio dibuka; dashboard awal tidak membuat WebGL renderer atau menjalankan render loop cosmic.
 - Panel pemilih mode dan grafis dibuat lebih ringkas agar area visual cosmic dan starfield lebih luas.
 - Material shader memakai arah cahaya matahari tetap dalam ruang pandang, dengan terminator siang/malam, night-side tint yang lebih gelap, AO, Fresnel rim, dan clear-coat specular untuk kesan permukaan lebih basah.
 - Saat objek diputar, normal permukaan ikut berubah terhadap arah cahaya sehingga sisi yang membelakangi sumber cahaya menjadi lebih gelap mengikuti bentuk mesh.
 - Ini adalah pencahayaan real-time berbasis shader, bukan shadow-map/cast-shadow fisik atau path tracing; kualitas dan frame rate tetap bergantung GPU, browser, dan layar.
+
+
+## V8.7 Cosmic Studio
+- Removed the Codex welcome/title overlay and removed the TEXT toggle from Cosmic Studio.
+- Added a layered diagonal plasma beam and brighter photon ring to the Black Hole mode.
+- Added a distant shooting-star streak approximately every six seconds while Cosmic Studio is visible.
+- Expanded the mobile cosmic canvas while keeping the control dock.
