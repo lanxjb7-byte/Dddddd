@@ -1141,3 +1141,51 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
  .cosmic-studio-view .dash-welcome .cosmic-control-btn{font-size:5.6px!important;padding:0 4px!important}
  .cosmic-studio-view .dash-welcome .cosmic-zoom-control{min-width:58px!important}
 }
+
+
+/* V8.7 — clean Cosmic Studio canvas: no dashboard welcome/title overlay. */
+#view-cosmic .dash-welcome{
+  min-height:clamp(520px,72vh,860px)!important;
+  height:clamp(520px,72vh,860px)!important;
+  padding:0!important;
+  display:block!important;
+  position:relative!important;
+  overflow:hidden!important;
+  background:#02040b!important;
+  isolation:isolate!important;
+}
+#view-cosmic .dash-welcome:before,
+#view-cosmic .dash-welcome:after{display:none!important}
+#view-cosmic .dash-welcome .cosmic-starfield{z-index:0;opacity:1}
+#view-cosmic .dash-welcome #field{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.cosmic-meteor-layer{
+  position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;
+  border-radius:inherit;contain:layout paint;
+}
+.cosmic-shooting-star{
+  position:absolute;left:var(--meteor-x);top:var(--meteor-y);
+  width:clamp(95px,19vw,190px);height:2px;
+  border-radius:999px;opacity:0;
+  transform:rotate(var(--meteor-angle)) scale(var(--meteor-scale));
+  transform-origin:100% 50%;
+  background:linear-gradient(90deg,transparent 0%,rgba(95,174,255,.08) 25%,rgba(168,220,255,.55) 72%,#fff 100%);
+  box-shadow:0 0 5px #8dd8ff88,0 0 13px #5ebaff55;
+  animation:cosmicMeteorTravel 1.55s cubic-bezier(.18,.62,.28,1) forwards;
+  filter:drop-shadow(0 0 4px #a9e4ff);
+}
+.cosmic-shooting-star:after{
+  content:"";position:absolute;right:-2px;top:50%;width:5px;height:5px;
+  border-radius:50%;transform:translateY(-50%);
+  background:#fff;box-shadow:0 0 5px 2px #eafaff,0 0 13px 4px #8bd8ff,0 0 24px 7px #4e9dff88;
+}
+@keyframes cosmicMeteorTravel{
+  0%{opacity:0;translate:0 0;scale:.72}
+  12%{opacity:.95}
+  72%{opacity:.78}
+  100%{opacity:0;translate:-42vw 31vh;scale:1.05}
+}
+@media(max-width:570px){
+ #view-cosmic .dash-welcome{min-height:clamp(540px,72vh,820px)!important;height:clamp(540px,72vh,820px)!important;padding:0!important}
+ .cosmic-shooting-star{width:clamp(82px,25vw,145px);height:1.5px}
+}
+@media(prefers-reduced-motion:reduce){.cosmic-shooting-star{animation:none;display:none}}
