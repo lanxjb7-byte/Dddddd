@@ -1189,3 +1189,15 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
  .cosmic-shooting-star{width:clamp(82px,25vw,145px);height:1.5px}
 }
 @media(prefers-reduced-motion:reduce){.cosmic-shooting-star{animation:none;display:none}}
+
+/* APK build permalink copy control */
+.create-app-card{position:relative}
+.create-app-header-actions{position:absolute;right:14px;top:10px;display:flex;align-items:center;gap:8px;z-index:3}
+.create-app-header-actions .modal-close{position:static;display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(135,190,220,.22);border-radius:11px;background:rgba(20,34,52,.72);font-size:23px;line-height:1}
+.builder-copy-link{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(91,225,246,.48);border-radius:11px;background:rgba(16,72,91,.5);color:#70edff;cursor:pointer}
+.builder-copy-link svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.builder-copy-link:active{transform:scale(.94)}
+
+/* V8.10.1 FIX: keep the Copy control hidden until a build URL exists. */
+.builder-copy-link.hidden{display:none!important}
+.create-app-header-actions .modal-close{pointer-events:auto;z-index:4}
