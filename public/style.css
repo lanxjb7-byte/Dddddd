@@ -1058,3 +1058,86 @@ input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{b
 /* V8.4 — sharper ultra canvas and solar-light quality states. */
 #field{image-rendering:auto;backface-visibility:hidden;transform:translateZ(0)}
 .dash-welcome[data-cosmic-quality="ultra"] #field{filter:contrast(1.055) saturate(1.08)}
+
+
+/* CODEX ACADEMY V8.6 — Cosmic Studio moved out of dashboard; lazy WebGL workspace. */
+.dashboard-welcome-lite{
+ display:flex;align-items:center;justify-content:space-between;gap:18px;
+ min-height:150px;margin:0 0 22px;padding:24px 28px;border:1px solid #3c6680;
+ border-radius:20px;background:radial-gradient(ellipse at 82% 15%,#175b7840,transparent 46%),linear-gradient(125deg,#0c1729,#090d1b 70%,#150e27);
+ box-shadow:inset 0 1px #ffffff17,0 14px 38px #0004;
+}
+.lite-welcome-copy{min-width:0;max-width:700px}
+.lite-welcome-copy h1{margin:8px 0 7px;font:700 clamp(22px,3vw,34px)/1.1 'Space Grotesk';letter-spacing:-.8px}
+.lite-welcome-copy h1 span{display:inline;background:linear-gradient(90deg,#57f5ff,#6d9cff 62%,#c16eff);color:transparent;background-clip:text}
+.lite-welcome-copy p{margin:0;color:#aebdd2;font-size:13px;line-height:1.55}
+.lite-cosmic-launch{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;font-size:10px;letter-spacing:.5px}
+.lite-cosmic-launch svg{width:16px;height:16px}
+.cosmic-studio-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px}
+.cosmic-studio-heading h1{margin:5px 0 4px;font:700 clamp(23px,3vw,34px)/1.1 'Space Grotesk';letter-spacing:-.8px}
+.cosmic-studio-heading p{margin:0;color:#9eacc3;font-size:12px;line-height:1.5}
+.cosmic-studio-badge{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border-radius:999px;border:1px solid #3b7182;background:#0d2130;color:#8feeff;font:800 8px 'Space Grotesk';letter-spacing:.8px}
+.cosmic-studio-badge i{width:6px;height:6px;border-radius:50%;background:#59f3c0;box-shadow:0 0 10px #59f3c0}
+.cosmic-studio-view .cosmic-console{margin-bottom:12px;padding:12px 14px 9px;border-radius:15px}
+.cosmic-studio-view .cosmic-console-head{align-items:center;margin-bottom:8px;gap:10px}
+.cosmic-studio-view .cosmic-kicker{font-size:8px;letter-spacing:1.5px}
+.cosmic-studio-view .cosmic-console-head h2{font-size:17px;margin:3px 0 1px}
+.cosmic-studio-view .cosmic-console-head p{font-size:9px;line-height:1.3}
+.cosmic-studio-view .cosmic-quality-panel{padding:6px 8px;gap:6px;border-radius:9px}
+.cosmic-studio-view .cosmic-quality-panel label,.cosmic-studio-view .cosmic-quality-panel select,.cosmic-studio-view .cosmic-quality-panel span{font-size:7px}
+.cosmic-studio-view .cosmic-mode-list{gap:6px;padding-bottom:5px}
+.cosmic-studio-view .cosmic-mode-btn{flex-basis:116px;min-width:116px;min-height:43px;padding:6px 8px;gap:7px;border-radius:10px}
+.cosmic-studio-view .cosmic-mode-symbol{flex-basis:27px;width:27px;height:27px;font-size:18px}
+.cosmic-studio-view .cosmic-mode-btn b{font-size:9px}
+.cosmic-studio-view .cosmic-mode-btn small{font-size:7px}
+.cosmic-studio-view .cosmic-console-foot{padding-top:6px;font-size:6px;letter-spacing:.65px}
+.cosmic-studio-view .dash-welcome{
+ position:relative;isolation:isolate;overflow:hidden;min-height:clamp(570px,72vh,880px);
+ padding:20px 24px 100px;margin:0;border-radius:20px;
+ background-image:radial-gradient(ellipse at 50% 52%,#183e7070,transparent 55%),linear-gradient(135deg,#02040b,#060b19 55%,#0b0b19);
+ border:1px solid #52718d88;box-shadow:inset 0 1px #ffffff18,0 20px 56px #0006,0 0 32px #35caff12;
+}
+.cosmic-studio-view .dash-welcome:after{background:radial-gradient(ellipse at 50% 50%,transparent 25%,#02040b38 100%),linear-gradient(0deg,#02040be8 0%,transparent 22%);z-index:1}
+.cosmic-studio-view .dash-welcome .welcome-copy{width:100%;max-width:100%;padding:0;z-index:3;pointer-events:none}
+.cosmic-studio-view .dash-welcome .welcome-copy p{max-width:390px;font-size:12px;line-height:1.45}
+.cosmic-studio-view .dash-welcome .welcome-title-row h1{font-size:clamp(19px,2.4vw,27px);margin:7px 0 4px}
+.cosmic-studio-view .dash-welcome .welcome-title-row h1 span{display:inline;font-size:clamp(25px,3.5vw,42px)}
+.cosmic-studio-view .dash-welcome .welcome-actions{display:none}
+.cosmic-studio-view .dash-welcome .cosmic-starfield{z-index:0}
+.cosmic-studio-view .dash-welcome #field{z-index:2;opacity:1;filter:saturate(1.3) contrast(1.1)}
+.cosmic-studio-view .dash-welcome .cosmic-view-controls{z-index:5;left:12px;right:12px;bottom:12px;gap:7px;padding:9px 10px}
+.cosmic-studio-view .dash-welcome .cosmic-control-btn{min-height:31px;padding:0 8px;font-size:7px;letter-spacing:.1px}
+.cosmic-studio-view .dash-welcome .cosmic-zoom-control{min-width:95px;gap:5px}
+.cosmic-studio-view .dash-welcome .cosmic-zoom-control>span,.cosmic-studio-view .dash-welcome .cosmic-zoom-control output{font-size:7px}
+.cosmic-studio-view .dash-welcome .cosmic-zoom-control input{min-width:30px;flex:1}
+.cosmic-studio-view .dash-welcome .cosmic-drag-hint{font-size:7px}
+/* Keep the default dashboard light: no 3D canvas, animated starfield or cosmic toolbar. */
+@media(max-width:760px){
+ .dashboard-welcome-lite{min-height:132px;padding:18px 16px;gap:10px;align-items:flex-start;flex-direction:column}
+ .lite-welcome-copy h1{font-size:23px}
+ .lite-welcome-copy p{font-size:11px}
+ .lite-cosmic-launch{min-height:34px;font-size:9px}
+ .cosmic-studio-heading{align-items:flex-start}
+ .cosmic-studio-heading h1{font-size:24px}
+ .cosmic-studio-heading p{font-size:10px;max-width:245px}
+ .cosmic-studio-badge{font-size:6px;padding:6px 7px}
+ .cosmic-studio-view .dash-welcome{min-height:clamp(560px,72svh,760px);padding:15px 14px 96px;border-radius:16px}
+ .cosmic-studio-view .dash-welcome .welcome-title-row h1{font-size:18px}
+ .cosmic-studio-view .dash-welcome .welcome-title-row h1 span{font-size:26px}
+ .cosmic-studio-view .dash-welcome .welcome-copy p{font-size:10px;max-width:240px}
+ .cosmic-studio-view .cosmic-console{padding:10px 9px 8px}
+ .cosmic-studio-view .cosmic-console-head{align-items:flex-start}
+ .cosmic-studio-view .cosmic-quality-panel{margin-top:2px}
+ .cosmic-studio-view .cosmic-mode-btn{flex-basis:108px;min-width:108px;min-height:40px}
+ .cosmic-studio-view .cosmic-view-controls{left:8px!important;right:8px!important;bottom:8px!important;gap:4px!important;padding:7px 6px!important}
+ .cosmic-studio-view .cosmic-control-btn{min-height:29px!important;padding:0 5px!important;font-size:6px!important}
+ .cosmic-studio-view .cosmic-zoom-control{min-width:70px!important;gap:3px!important}
+ .cosmic-studio-view .cosmic-zoom-control>span,.cosmic-studio-view .cosmic-zoom-control output{font-size:6px!important}
+ .cosmic-studio-view .cosmic-drag-hint{display:none}
+}
+@media(max-width:390px){
+ .cosmic-studio-view .cosmic-console-head p{max-width:150px}
+ .cosmic-studio-view .cosmic-quality-panel label{display:none}
+ .cosmic-studio-view .dash-welcome .cosmic-control-btn{font-size:5.6px!important;padding:0 4px!important}
+ .cosmic-studio-view .dash-welcome .cosmic-zoom-control{min-width:58px!important}
+}

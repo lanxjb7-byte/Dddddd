@@ -100,6 +100,9 @@ function navigate(view){
  $$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  window.scrollTo({top:0,behavior:motion.matches?'instant':'smooth'});
  if(view==="leaderboard")loadLeaderboard();
+ // Create the WebGL renderer only after the user explicitly opens Cosmic Studio.
+ // The dashboard therefore avoids GPU allocation, shader compilation and RAF work.
+ if(view==="cosmic")startCosmicEngine();
 }
 $$(".nav-item").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
 document.addEventListener("click",e=>{const go=e.target.closest("[data-go]");if(go)navigate(go.dataset.go);});
@@ -1390,28 +1393,38 @@ async function particles(){
    vec3 codexL=normalize(uLightDir);
    vec3 codexV=vec3(0.0,0.0,1.0);
    float codexNdotL=dot(codexN,codexL);
-   float codexShadow=smoothstep(-.24,.20,codexNdotL);
-   float codexRoughness=clamp(.22+fbm(vPos*11.0+vec3(4.2,1.7,2.8))*.68,.12,.94);
-   float codexAO=clamp(.96-fbm(vPos*8.0+3.7)*.19-(1.0-abs(dot(normalize(vNormalLocal),vec3(0.0,0.0,1.0))))*.09,.62,1.0);
+   // A fixed distant solar direction creates a real moving day/night boundary
+   // over the rotating mesh. The back side retains only faint blue ambient fill.
+   float codexShadow=smoothstep(-.16,.22,codexNdotL);
+   float codexDaySide=smoothstep(-.20,.24,codexNdotL);
+   float codexRoughness=clamp(.18+fbm(vPos*11.0+vec3(4.2,1.7,2.8))*.66,.10,.93);
+   float codexAO=clamp(.94-fbm(vPos*8.0+3.7)*.22-(1.0-abs(dot(normalize(vNormalLocal),vec3(0.0,0.0,1.0))))*.11,.54,1.0);
    float codexViewFacing=clamp(abs(dot(codexN,codexV)),0.0,1.0);
    float codexFresnel=pow(1.0-codexViewFacing,3.1);
    float codexBackScatter=pow(max(dot(-codexN,codexL),0.0),2.35);
    vec3 codexHalf=normalize(codexL+codexV);
-   float codexSpecPower=mix(10.0,88.0,1.0-codexRoughness);
-   float codexSpecular=pow(max(dot(codexN,codexHalf),0.0),codexSpecPower)*(1.0-codexRoughness)*.34;
+   float codexSpecPower=mix(12.0,112.0,1.0-codexRoughness);
+   float codexSpecular=pow(max(dot(codexN,codexHalf),0.0),codexSpecPower)*(1.0-codexRoughness)*.42;
+   // Wet clear-coat highlight: a narrow sharp reflection over the rough base.
+   float codexClearCoat=pow(max(dot(reflect(-codexL,codexN),codexV),0.0),104.0)*(.045+.13*(1.0-codexRoughness));
    vec3 codexReflect=reflect(-codexV,codexN);
    float codexPlanarBand=pow(max(0.0,1.0-abs(codexReflect.y)),mix(4.0,24.0,codexRoughness));
    float codexReflectNoise=fbm(codexReflect*3.4+vPos*1.65);
-   vec3 codexEnvironment=mix(vec3(.045,.11,.22),vec3(.78,.43,.22),smoothstep(.25,.82,codexReflectNoise));
+   vec3 codexEnvironment=mix(vec3(.035,.085,.17),vec3(.78,.48,.29),smoothstep(.25,.82,codexReflectNoise));
    vec3 codexColor=gl_FragColor.rgb;
    float codexLit=clamp(uLighting,0.0,1.0);
-   float codexDiffuse=uAmbient+max(codexNdotL,0.0)*uLightIntensity*codexShadow;
-   float codexIllumination=max(.08,codexDiffuse+codexFresnel*uRimLight);
-   codexColor*=mix(1.0,codexIllumination*codexAO,codexLit*codexStrength*.48);
-   codexColor+=vec3(1.0,.76,.48)*codexSpecular*codexStrength*codexLit;
-   codexColor+=mix(vec3(.10,.28,.52),vec3(1.0,.30,.10),codexHeight)*codexBackScatter*.16*codexStrength*codexLit;
-   codexColor+=codexEnvironment*codexPlanarBand*.12*codexStrength*codexLit;
-   codexColor+=mix(vec3(.10,.30,.58),vec3(.68,.83,1.0),codexHeight)*codexFresnel*uRimLight*codexStrength;
+   float codexDirect=max(codexNdotL,0.0)*codexShadow*uLightIntensity*1.52;
+   float codexDiffuse=.018+uAmbient*.24+codexDirect;
+   float codexIllumination=max(.035,codexDiffuse+codexFresnel*uRimLight*.42);
+   vec3 codexNightTint=vec3(.045,.065,.12);
+   vec3 codexDayColor=codexColor*codexIllumination*codexAO;
+   vec3 codexNightColor=codexColor*codexNightTint+vec3(.003,.009,.022)*codexFresnel;
+   codexColor=mix(codexNightColor,codexDayColor,codexDaySide);
+   codexColor=mix(gl_FragColor.rgb,codexColor,codexLit*codexStrength);
+   codexColor+=vec3(1.0,.79,.57)*(codexSpecular+codexClearCoat)*codexStrength*codexLit;
+   codexColor+=mix(vec3(.07,.18,.36),vec3(1.0,.30,.10),codexHeight)*codexBackScatter*.12*codexStrength*codexLit;
+   codexColor+=codexEnvironment*codexPlanarBand*.15*codexStrength*codexLit;
+   codexColor+=mix(vec3(.055,.16,.31),vec3(.68,.83,1.0),codexHeight)*codexFresnel*uRimLight*codexStrength;
    // Emissive bloom-style highlight rolloff (shader-local glow; no offscreen blur pass).
    vec3 codexEmissive=max(codexColor-vec3(.72,.68,.62),vec3(0.0));
    codexColor+=codexEmissive*codexEmissive*(.36+uGlow*.16)*codexStrength;
@@ -1429,7 +1442,7 @@ async function particles(){
   return new T.ShaderMaterial({
    vertexShader:meshVertexShader,
    fragmentShader:`precision highp float; uniform float uTime;uniform float uOpacity;uniform float uGlow;uniform float uArmCount;uniform float uLighting;uniform float uAmbient;uniform float uLightIntensity;uniform float uRimLight;uniform float uEffectStrength;uniform vec3 uLightDir;uniform vec3 uColorA;uniform vec3 uColorB;varying float vLand;varying vec3 vPos;varying vec3 vNormalLocal;varying vec3 vNormalView;varying vec2 vUv;${noiseGLSL}\n${litFragment}`,
-   uniforms:{uTime:{value:0},uOpacity:{value:options.opacity??1},uGlow:{value:qualityProfile().glow},uArmCount:{value:options.armCount??4},uLighting:{value:options.lighting??.78},uAmbient:{value:options.ambient??.24},uLightIntensity:{value:options.lightIntensity??1.12},uRimLight:{value:options.rimLight??.15},uEffectStrength:{value:effectStrength},uLightDir:{value:solarLightView.clone()},uColorA:{value:new T.Vector3(...(options.colorA||[.15,.42,.85]))},uColorB:{value:new T.Vector3(...(options.colorB||[.86,.47,.76]))}},
+   uniforms:{uTime:{value:0},uOpacity:{value:options.opacity??1},uGlow:{value:qualityProfile().glow},uArmCount:{value:options.armCount??4},uLighting:{value:options.lighting??.78},uAmbient:{value:options.ambient??.16},uLightIntensity:{value:options.lightIntensity??1.12},uRimLight:{value:options.rimLight??.15},uEffectStrength:{value:effectStrength},uLightDir:{value:solarLightView.clone()},uColorA:{value:new T.Vector3(...(options.colorA||[.15,.42,.85]))},uColorB:{value:new T.Vector3(...(options.colorB||[.86,.47,.76]))}},
    transparent:options.transparent!==false,depthWrite:options.depthWrite??false,side:2,blending:options.additive?T.AdditiveBlending:1
   });
  }
@@ -2331,4 +2344,21 @@ async function particles(){
  buildMode('milky-way',true);
  resize();resume();
 }
-particles().catch(error=>{console.error('Codex cosmic scene startup failed:',error);const canvas=$('#field');if(canvas){canvas.hidden=true;canvas.dataset.error=String(error?.message||error||'Unknown error');}const label=$('#cosmicQualityLabel');if(label){label.textContent='3D ERROR';label.title=String(error?.message||error||'Unknown error');}});
+let cosmicEngineStarted=false;
+function startCosmicEngine(){
+ if(cosmicEngineStarted)return;
+ cosmicEngineStarted=true;
+ // Wait two frames so the Cosmic view is visible and has real layout dimensions.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  particles().catch(error=>{
+   cosmicEngineStarted=false;
+   console.error('Codex cosmic scene startup failed:',error);
+   const canvas=$('#field');
+   if(canvas){canvas.hidden=true;canvas.dataset.error=String(error?.message||error||'Unknown error');}
+   const label=$('#cosmicQualityLabel');
+   if(label){label.textContent='3D ERROR';label.title=String(error?.message||error||'Unknown error');}
+  });
+ }));
+}
+// Cosmic WebGL is intentionally not initialized on initial dashboard load.
+
