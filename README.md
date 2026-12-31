@@ -325,3 +325,10 @@ The cosmic surface shader now layers the 11 requested effects:
 - The Create APK modal displays a copy-link icon beside its close button once GitHub Actions dispatch succeeds.
 
 Required server environment variables: `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_API_KEY`, `GITHUB_TOKEN`, and `ALLOWED_ORIGIN`. Never expose these values in frontend files.
+
+
+## V8.10.1 — APK Modal Interaction Fix
+- Restored the `data-close="create-app"` attribute on the APK modal close button.
+- Restored the `wbProClose` element ID expected by the website-builder close handler, and removed its incorrect APK-modal close binding.
+- Ensured the Copy Build Link control remains hidden until a public build URL is available.
+- Prevents the APK modal backdrop from continuing to intercept clicks after the user closes the modal.
