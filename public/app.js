@@ -374,10 +374,20 @@ const appSourceFiles = document.querySelector('#appSourceFiles');
 const androidZipField = document.querySelector('#androidZipField');
 const sourceFilesField = document.querySelector('#sourceFilesField');
 
-function renderBuilderConsole(message) {
-  if (!builderStatus) return;
-  builderStatus.textContent = message;
-  builderStatus.classList.remove('error');
+function renderBuilderConsole(message, steps = [], status = '', publicUrl = '') {
+  if (builderStatus) {
+    builderStatus.textContent = message;
+    builderStatus.classList.remove('error');
+  }
+  if (publicUrl) {
+    window.codexCurrentBuildUrl = publicUrl;
+    const copyButton = $('#builderCopyLink');
+    if (copyButton) {
+      copyButton.classList.remove('hidden');
+      copyButton.setAttribute('aria-label', 'Copy build link');
+      copyButton.title = 'Copy build link';
+    }
+  }
 }
 
 function syncProjectFields() {
@@ -528,6 +538,8 @@ createAppForm?.addEventListener('submit', async e => {
 
   downloadArea.classList.add('hidden');
   downloadArea.innerHTML = '';
+  window.codexCurrentBuildUrl = '';
+  $('#builderCopyLink')?.classList.add('hidden');
   builderStatus.classList.remove('error');
 
   if (!auth.currentUser) return fail('Login terlebih dahulu.');
@@ -579,14 +591,20 @@ createAppForm?.addEventListener('submit', async e => {
     builderStatus.textContent = 'Menyiapkan upload...';
 
     if (!builder) throw new Error('Modul builder-block.js tidak tersedia.');
-    const buildId = await createCloudApk(
+    const random = new Uint32Array(1);
+    crypto.getRandomValues(random);
+    const publicId = String(100000000000000 + (random[0] % 900000000000000));
+    const buildResult = await createCloudApk(
       zip,
       logo,
       name,
       version,
       renderBuilderConsole,
-      sourceMode ? 'source' : 'android'
+      sourceMode ? 'source' : 'android',
+      publicId
     );
+    const buildId = buildResult.buildId;
+    const publicUrl = buildResult.publicUrl;
 
     const link = document.createElement('a');
     link.href = '#';
@@ -631,6 +649,25 @@ createAppForm?.addEventListener('submit', async e => {
 
     submit.disabled = false;
     submit.textContent = '⚡ CREATE APP';
+  }
+});
+
+$('#builderCopyLink')?.addEventListener('click', async () => {
+  const url = window.codexCurrentBuildUrl;
+  if (!url) return;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Build link berhasil disalin.');
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = url;
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.append(field);
+    field.select();
+    try { document.execCommand('copy'); showToast('Build link berhasil disalin.'); }
+    catch { showToast('Tidak bisa menyalin link.'); }
+    field.remove();
   }
 });
 

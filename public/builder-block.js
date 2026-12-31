@@ -66,7 +66,7 @@ async function builderRequest(token, payload) {
   return info;
 }
 
-export async function createCloudApk(zip, logo, name, version, onStatus, projectType = 'android') {
+export async function createCloudApk(zip, logo, name, version, onStatus, projectType = 'android', publicId) {
   if (!auth.currentUser) throw new Error("Login terlebih dahulu.");
 
   onStatus("Mengunggah ZIP...", [], "uploading");
@@ -88,21 +88,26 @@ export async function createCloudApk(zip, logo, name, version, onStatus, project
     appName: name,
     appVersion: version,
     buildId,
+    publicId,
     projectType
   });
+
+  const publicUrl = `https://codexacademy.my.id/build/${publicId}`;
+  onStatus("Build link siap. Menunggu GitHub Actions...", [], "queued", publicUrl);
 
   for (let i = 0; i < 360; i++) {
     await new Promise(resolve => setTimeout(resolve, 5000));
 
     const status = await builderRequest(token, {
       action: "status",
-      buildId
+      buildId,
+      publicId
     });
 
-    onStatus(status.message || "Build berjalan...", status.steps || [], status.status || "in_progress");
+    onStatus(status.message || "Build berjalan...", status.steps || [], status.status || "in_progress", publicUrl);
 
     if (status.status === "success") {
-      return buildId;
+      return { buildId, publicId, publicUrl };
     }
 
     if (status.status === "failed") {
