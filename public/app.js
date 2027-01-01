@@ -1513,52 +1513,6 @@ async function particles(){
  const nebulaFragment=`
   void main(){vec3 p=vPos*2.15;float n=fbm(p+vec3(uTime*.014,0.0,uTime*.009));float ridged=1.0-abs(2.0*fbm(p*2.5+4.0)-1.0);float fil=fbm(p*4.5+vec3(2.0,0.0,1.0));float density=smoothstep(.36,.75,n*.67+ridged*.23+fil*.1);vec3 col=mix(vec3(.08,.19,.55),vec3(.73,.12,.53),smoothstep(.35,.78,fil));col=mix(col,vec3(.2,.78,.9),smoothstep(.58,.88,n));col+=vec3(.5,.25,.7)*ridged*.2;float alpha=density*pow(max(0.0,1.0-dot(vPos,vPos)*.13),1.2)*.72;gl_FragColor=vec4(col*uGlow,alpha*uOpacity);}
  `;
- const orionNebulaFragment=`
-  void main(){
-   vec3 p=vPos*3.05+vec3(.35,-.18,uTime*.008);
-   float broad=fbm(p+vec3(1.7,.4,2.1));
-   float mid=fbm(p*1.92+vec3(-2.0,3.1,uTime*.004));
-   float fine=fbm(p*3.85+vec3(4.1,-1.6,-uTime*.006));
-   float ridge=1.0-abs(2.0*fbm(p*2.65+vec3(7.2,1.8,3.4))-1.0);
-   float angle=atan(vPos.y,vPos.x);
-   float radial=length(vPos.xy);
-   float edgeNoise=fbm(vec3(cos(angle)*2.7,sin(angle)*2.7,vPos.z*2.1+uTime*.003));
-   float unevenRadius=.76+(edgeNoise-.48)*.33+sin(angle*3.0+mid*4.0)*.035;
-   float silhouette=1.0-smoothstep(unevenRadius,unevenRadius+.18,radial);
-   float densityField=broad*.42+mid*.29+ridge*.19+fine*.10;
-   float cloudDensity=smoothstep(.34,.69,densityField)*silhouette;
-   float cavityNoise=fbm(p*1.42+vec3(5.3,2.4,1.1));
-   float starCarvedCavity=smoothstep(.61,.84,cavityNoise)*smoothstep(.18,.62,radial);
-   cloudDensity*=1.0-starCarvedCavity*.42;
-   float blueGas=smoothstep(.34,.69,ridge*.56+fine*.44);
-   float magentaGas=smoothstep(.36,.73,mid*.62+broad*.38);
-   float hotCore=exp(-length(vPos.xy-vec2(-.12,.12))*3.15)*smoothstep(.20,.66,densityField);
-   float redEdge=smoothstep(.40,.78,broad*.7+fine*.3);
-   vec3 col=mix(vec3(.035,.045,.12),vec3(.16,.35,.72),blueGas*.82);
-   col=mix(col,vec3(.48,.075,.34),magentaGas*.78);
-   col=mix(col,vec3(.88,.20,.43),redEdge*.54);
-   col=mix(col,vec3(1.0,.58,.70),hotCore*.74);
-   col+=vec3(.20,.42,.82)*blueGas*ridge*.20;
-   col+=vec3(.34,.08,.22)*fine*.22;
-   float dustNoise=fbm(p*5.2+vec3(8.1,2.7,4.2));
-   float dustLane=smoothstep(.56,.78,dustNoise)*smoothstep(.18,.68,abs(vPos.x+vPos.y*.32));
-   col=mix(col,vec3(.018,.022,.047),dustLane*.65);
-   float luminousFilaments=smoothstep(.70,.90,fbm(p*6.8+vec3(3.2,8.4,1.7)))*.32;
-   col+=mix(vec3(.16,.42,.88),vec3(1.0,.55,.72),magentaGas)*luminousFilaments;
-   float alpha=cloudDensity*(.19+mid*.24+ridge*.18+hotCore*.20+luminousFilaments*.35);
-   alpha*=uOpacity;
-   gl_FragColor=vec4(col*uGlow,alpha);
-  }
- `;
- const orionDustFragment=`
-  void main(){
-   vec3 p=vPos*4.5+vec3(2.0,1.0,uTime*.002);
-   float n=fbm(p);
-   float strands=1.0-smoothstep(.05,.28,abs(vPos.y+sin(vPos.x*5.0+n*2.0)*.065));
-   vec3 col=mix(vec3(.008,.012,.028),vec3(.075,.035,.052),n*.55);
-   gl_FragColor=vec4(col,(.24+strands*.34)*uOpacity);
-  }
- `;
  const glowFragment=`
   void main(){float fres=pow(1.0-max(0.0,abs(normalize(vNormalLocal).z)),2.2);float n=fbm(vPos*5.0+vec3(0,uTime*.02,0));vec3 col=mix(uColorA,uColorB,n*.55+.2);float alpha=(.08+fres*.5+n*.12)*uOpacity;gl_FragColor=vec4(col*uGlow,alpha);}
  `;
@@ -1741,121 +1695,45 @@ async function particles(){
    addSubjectMesh(makeSphereGeometry(.82,s,Math.round(s*.66)),glowFragment,{colorA:[.7,.62,.48],colorB:[1,.95,.83],opacity:.96,depthWrite:true,rx:1.18,sx:1.35,sy:.8,sz:1.02});
    addRing(1.18,.018,[.55,.43,.3],[.86,.76,.62],.3);
   }else if(mode==='nebula'){
-   // Orion Nebula: an irregular, rounded star-forming cloud complex rather
-   // than a stack of smooth planet-like spheres. The overlapping translucent
-   // shells create depth; turbulent noise breaks the silhouette into gas wisps.
-   const nebulaLayers=[
-    {x:0.02,y:.02,z:-.18,sx:1.46,sy:1.40,sz:.88,a:[.055,.13,.38],b:[.40,.20,.66],o:.62},
-    {x:-.22,y:.13,z:.30,sx:1.28,sy:1.31,sz:.72,a:[.30,.045,.24],b:[.94,.24,.52],o:.70},
-    {x:.46,y:.02,z:-.36,sx:1.13,sy:1.12,sz:.76,a:[.22,.045,.20],b:[.80,.20,.43],o:.54},
-    {x:-.72,y:.12,z:-.10,sx:.82,sy:1.16,sz:.70,a:[.08,.20,.48],b:[.43,.69,.95],o:.50},
-    {x:.08,y:-.56,z:.22,sx:1.08,sy:.79,sz:.62,a:[.20,.035,.18],b:[.72,.24,.48],o:.48},
-    {x:.52,y:.48,z:.14,sx:.78,sy:.82,sz:.58,a:[.12,.12,.34],b:[.63,.34,.72],o:.42},
-    {x:-.50,y:-.48,z:-.32,sx:.74,sy:.78,sz:.56,a:[.07,.19,.42],b:[.52,.48,.82],o:.40},
-    {x:.08,y:.02,z:.63,sx:.86,sy:.92,sz:.45,a:[.42,.045,.24],b:[1.0,.48,.64],o:.36}
-   ];
-   const layerCount=qualityPreset==='ultra'?8:qualityPreset==='max'?6:4;
-   for(let i=0;i<layerCount;i++){
-    const l=nebulaLayers[i];
-    addSubjectMesh(makeSphereGeometry(1.26,s,Math.round(s*.72)),orionNebulaFragment,{
-     colorA:l.a,colorB:l.b,opacity:l.o,depthWrite:false,transparent:true,
-     x:l.x,y:l.y,z:l.z,sx:l.sx,sy:l.sy,sz:l.sz,
-     spin:(i%2?1:-1)*(.0018+i*.00018),lighting:.035,ambient:.06,lightIntensity:.22,rimLight:.24
-    });
+   const blobs=q.cloudLayers;
+   const palettes=[[[.15,.31,.82],[.78,.2,.52]],[[.14,.68,.82],[.82,.28,.62]],[[.34,.18,.72],[.95,.48,.33]]];
+   for(let i=0;i<blobs;i++){
+    const pal=palettes[i%palettes.length],size=.85+(i%4)*.24;
+    addSubjectMesh(makeSphereGeometry(1.28,s,Math.round(s*.66)),nebulaFragment,{colorA:pal[0],colorB:pal[1],opacity:.34+(i%3)*.08,depthWrite:false,x:Math.sin(i*2.2)*.56,y:Math.cos(i*1.7)*.38,z:Math.sin(i*1.1)*.36,sx:size*1.45,sy:size*.92,sz:size*.82,spin:(i%2?1:-1)*.006});
    }
-   // Dark, irregular dust pillars and lanes break the luminous cloud surface.
-   const dustPaths=[
-    [[-1.42,.18,.46],[-1.26,.32,.48],[-1.12,.23,.51],[-.98,.40,.49],[-.82,.36,.47],[-.68,.55,.42],[-.52,.50,.40]],
-    [[-1.08,-.48,.38],[-.92,-.34,.42],[-.78,-.17,.45],[-.62,-.11,.46],[-.48,.08,.45],[-.30,.14,.44]],
-    [[.52,.72,.36],[.66,.56,.39],[.78,.42,.41],[.94,.34,.40],[1.08,.20,.36],[1.22,.17,.32]],
-    [[.30,-.84,.30],[.44,-.68,.34],[.57,-.52,.36],[.72,-.43,.35],[.90,-.29,.32]]
-   ];
-   dustPaths.forEach((path,i)=>addSubjectMesh(makeTubeGeometry(path,qualityPreset==='ultra'?.075:.055,7),orionDustFragment,{
-    colorA:[.018,.015,.03],colorB:[.10,.035,.055],opacity:qualityPreset==='ultra'?.60:.44,depthWrite:false,z:0,spin:(i%2?1:-1)*.0012
-   }));
-   // Curved ionized-gas filaments around the rim, varied in blue and rose hues.
-   for(let k=0;k<(qualityPreset==='ultra'?5:3);k++){
-    const path=[];for(let i=0;i<=96;i++){
-     const t=i/96,angle=-1.35+t*2.75+k*.52;
-     const radius=1.10+.12*Math.sin(t*5.2+k*1.4)+.035*Math.sin(t*17+k);
-     path.push([Math.cos(angle)*radius,Math.sin(angle)*radius*.94,.22-k*.13]);
-    }
-    addSubjectMesh(makeTubeGeometry(path,qualityPreset==='ultra'?.022:.015,6),glowFragment,{
-     colorA:k%2?[.22,.54,.96]:[.68,.19,.51],colorB:k%2?[.65,.82,1]:[1,.54,.75],
-     opacity:qualityPreset==='ultra'?.46:.30,additive:true,depthWrite:false,spin:(k%2?1:-1)*.0015
-    });
+   // Bright Trapezium region and a few embedded stellar cores, not a point-cloud body.
+   for(let i=0;i<4;i++)addSubjectMesh(makeSphereGeometry(.07+(i%2)*.025,Math.max(20,s>>1),14),glowFragment,{colorA:[.9,.8,.65],colorB:[.55,.75,1],opacity:.92,depthWrite:false,x:-.12+i*.105,y:.04+(i%2)*.13,z:.56});
+   if(qualityPreset==='ultra'){
+    const filament=[];for(let i=0;i<=90;i++){const t=i/90;filament.push([-1.7+t*3.2,.6*Math.sin(t*7.2)+.13*Math.sin(t*21),.1*Math.cos(t*9)]);}
+    addSubjectMesh(makeTubeGeometry(filament,.028,6),glowFragment,{colorA:[.24,.68,1],colorB:[.92,.37,.76],opacity:.52,additive:true});
    }
-   // The Trapezium is a small embedded cluster, with a few additional stars
-   // scattered through the gas. These are stars, not the nebula's body.
-   const starCores=[[-.12,.13,.80],[.06,.18,.73],[.16,.02,.68],[-.02,-.06,.74]];
-   starCores.forEach((p,i)=>{
-    addSubjectMesh(makeSphereGeometry(i===0?.062:.045,Math.max(24,s>>1),18),glowFragment,{
-     colorA:[.72,.83,1],colorB:[1,.95,.82],opacity:.98,depthWrite:false,x:p[0],y:p[1],z:p[2],lighting:0,additive:true
-    });
-   });
-   const embeddedStars=[];const starCount=qualityPreset==='ultra'?520:qualityPreset==='max'?300:150;
-   for(let i=0;i<starCount;i++){
-    const x=gaussian()*.58,y=gaussian()*.55;
-    if((x*x)/(1.34*1.34)+(y*y)/(1.24*1.24)>1)continue;
-    embeddedStars.push(x,y,rand(-.62,.68));
-   }
-   addPoints(embeddedStars,{color:0xdceaff,size:qualityPreset==='ultra'?.014:.011,opacity:.76,speed:.002,axis:'y'});
-  }
   }else if(mode==='exoplanets'){
-   // TRAPPIST-1 planetary system: compact, nearly face-on 3D orbital layout.
-   // Orbital distances and planet sizes are intentionally compressed/enlarged
-   // for a legible interactive display; this is an artist-style visualization.
-   const orbitalTilt=.24;
-   const orbitalCos=Math.cos(orbitalTilt),orbitalSin=Math.sin(orbitalTilt);
-   // Central ultracool dwarf and a restrained spherical corona.
-   addSubjectMesh(makeSphereGeometry(.39,s,Math.round(s*.78)),sunFragment,{opacity:1,transparent:false,depthWrite:true,spin:.022});
-   addSubjectMesh(makeSphereGeometry(.68,s,Math.round(s*.72)),glowFragment,{colorA:[1,.24,.055],colorB:[1,.76,.36],opacity:.28,depthWrite:false});
-   addSubjectMesh(makeSphereGeometry(2.48,s,Math.round(s*.54)),glowFragment,{colorA:[.06,.16,.34],colorB:[.24,.36,.62],opacity:.045,depthWrite:false});
+   // Artist-style view based on NASA-catalogued TRAPPIST-1 worlds.
+   // Layout and apparent sizes are enlarged for visibility, not to scale.
+   // Surface appearances are illustrative because these planets have not been directly photographed as landscapes.
+   addSubjectMesh(makeSphereGeometry(.34,s,Math.round(s*.7)),sunFragment,{opacity:1,transparent:false,depthWrite:true,spin:.018});
+   addSubjectMesh(makeSphereGeometry(.62,s,Math.round(s*.7)),glowFragment,{colorA:[1,.25,.07],colorB:[1,.72,.34],opacity:.34,depthWrite:false});
    const worlds=[
-    {name:'TRAPPIST-1 b',r:.86,a:-2.52,size:.185,c1:[.28,.16,.13],c2:[.82,.42,.28]},
-    {name:'TRAPPIST-1 c',r:1.08,a:-1.53,size:.195,c1:[.22,.16,.19],c2:[.68,.43,.38]},
-    {name:'TRAPPIST-1 d',r:1.30,a:-.55,size:.175,c1:[.14,.24,.28],c2:[.48,.64,.67]},
-    {name:'TRAPPIST-1 e',r:1.52,a:.25,size:.195,c1:[.12,.24,.25],c2:[.42,.68,.62]},
-    {name:'TRAPPIST-1 f',r:1.76,a:1.20,size:.215,c1:[.18,.26,.42],c2:[.64,.73,.88]},
-    {name:'TRAPPIST-1 g',r:2.00,a:2.14,size:.225,c1:[.22,.19,.3],c2:[.67,.48,.67]},
-    {name:'TRAPPIST-1 h',r:2.24,a:3.12,size:.185,c1:[.27,.25,.23],c2:[.68,.61,.51]}
+    {name:'TRAPPIST-1 b',r:1.02,a:-2.52,size:.19,c1:[.28,.16,.13],c2:[.82,.42,.28]},
+    {name:'TRAPPIST-1 c',r:1.28,a:-1.53,size:.205,c1:[.22,.16,.19],c2:[.68,.43,.38]},
+    {name:'TRAPPIST-1 d',r:1.53,a:-.55,size:.18,c1:[.14,.24,.28],c2:[.48,.64,.67]},
+    {name:'TRAPPIST-1 e',r:1.84,a:.25,size:.205,c1:[.12,.24,.25],c2:[.42,.68,.62]},
+    {name:'TRAPPIST-1 f',r:2.18,a:1.20,size:.24,c1:[.18,.26,.42],c2:[.64,.73,.88]},
+    {name:'TRAPPIST-1 g',r:2.48,a:2.14,size:.26,c1:[.22,.19,.3],c2:[.67,.48,.67]},
+    {name:'TRAPPIST-1 h',r:2.78,a:3.12,size:.19,c1:[.27,.25,.23],c2:[.68,.61,.51]}
    ];
    worlds.forEach((world,index)=>{
-    // Each orbital track is circular in its own plane; a small shared tilt
-    // adds depth without compressing the whole system into a long flat oval.
-    addSubjectMesh(makeRingGeometry(1,.0045,Math.max(144,p),8),glowFragment,{
-     colorA:[.18,.38,.68],colorB:[.52,.68,.96],opacity:.105+index*.008,
-     depthWrite:false,sx:world.r,sy:world.r,sz:1,rx:orbitalTilt,z:-.12
-    });
-    const planarY=Math.sin(world.a)*world.r;
-    const px=Math.cos(world.a)*world.r;
-    const py=planarY*orbitalCos;
-    const pz=planarY*orbitalSin;
-    addSubjectMesh(makeSphereGeometry(world.size,s,Math.round(s*.72)),exoplanetSurfaceFragment,{
-     colorA:world.c1,colorB:world.c2,opacity:1,transparent:false,depthWrite:true,
-     x:px,y:py,z:pz+.12+index*.006,spin:.014+(index%3)*.003
-    });
-    addSubjectMesh(makeSphereGeometry(world.size*1.16,s,Math.round(s*.68)),glowFragment,{
-     colorA:[.18,.38,.62],colorB:[.58,.78,.98],opacity:.105,depthWrite:false,
-     x:px,y:py,z:pz+.11+index*.006
-    });
+    addSubjectMesh(makeRingGeometry(1,.006,Math.max(120,p),6),glowFragment,{colorA:[.22,.42,.72],colorB:[.52,.7,.92],opacity:.18,sx:world.r,sy:world.r*.58,sz:1,z:-.16});
+    const px=Math.cos(world.a)*world.r,py=Math.sin(world.a)*world.r*.58;
+    addSubjectMesh(makeSphereGeometry(world.size,s,Math.round(s*.66)),exoplanetSurfaceFragment,{colorA:world.c1,colorB:world.c2,opacity:1,transparent:false,depthWrite:true,x:px,y:py,z:.16+index*.012,spin:.012+(index%3)*.003});
+    addSubjectMesh(makeSphereGeometry(world.size*1.13,s,Math.round(s*.66)),glowFragment,{colorA:[.18,.38,.62],colorB:[.58,.78,.98],opacity:.12,depthWrite:false,x:px,y:py,z:.15+index*.012});
    });
    if(qualityPreset==='ultra'){
-    // Subtle near-circular orbital filaments make the system feel dimensional,
-    // while remaining visually contained instead of stretching sideways.
     for(let k=0;k<3;k++){
-     const stream=[];const r=1.42+k*.31;
-     for(let i=0;i<=160;i++){
-      const t=i/160*Math.PI*2;
-      const x=Math.cos(t)*r,y=Math.sin(t)*r*orbitalCos,z=Math.sin(t)*r*orbitalSin-.2-k*.018;
-      stream.push([x,y,z]);
-     }
-     addSubjectMesh(makeTubeGeometry(stream,.009,5),glowFragment,{
-      colorA:[.22,.52,.82],colorB:[.72,.56,.9],opacity:.22,additive:true,spin:.002
-     });
+     const stream=[];for(let i=0;i<=120;i++){const t=i/120,a=t*Math.PI*2+k*2.094,r=2.95+t*.12;stream.push([Math.cos(a)*r,Math.sin(a)*r*.58,-.32-k*.025]);}
+     addSubjectMesh(makeTubeGeometry(stream,.012,5),glowFragment,{colorA:[.22,.52,.82],colorB:[.72,.56,.9],opacity:.32,additive:true,spin:.003});
     }
    }
-
   }
  }
  // Shared soft circular sprite: keeps every point-cloud particle round, never square.
@@ -1902,19 +1780,7 @@ async function particles(){
  function applySubjectRotation(){
   for(const object of subjectObjects){
    const base=object.userData.codexBaseRotation||{x:0,y:0,z:0};
-   if(currentMode==='exoplanets'){
-    const origin=object.userData.codexBasePosition||{x:0,y:0,z:0};
-    const cx=Math.cos(subjectRotationX),sx=Math.sin(subjectRotationX);
-    const cy=Math.cos(subjectRotationY),sy=Math.sin(subjectRotationY);
-    const y1=origin.y*cx-origin.z*sx;
-    const z1=origin.y*sx+origin.z*cx;
-    const x2=origin.x*cy+z1*sy;
-    const z2=-origin.x*sy+z1*cy;
-    object.position.set(x2+subjectX,y1+subjectY,z2);
-    object.rotation.x=base.x+subjectRotationX;
-    object.rotation.y=base.y+subjectRotationY+(object.userData.codexSelfRotationY||0);
-    object.rotation.z=base.z;
-   }else if(currentMode==='black-hole'){
+   if(currentMode==='black-hole'){
     if(object.userData.codexScreenFixed){
      object.rotation.x=base.x;object.rotation.y=base.y;object.rotation.z=base.z;
     }else{
@@ -2273,7 +2139,7 @@ async function particles(){
  function buildMode(mode,initial=false){
   clearSubject();currentMode=mode;subjectRotationX=0;subjectRotationY=0;
   subjectFade=initial?1:0;cameraTargetX=0;cameraTargetY=0;
-  modeTransition=initial?null:{started:performance.now(),duration:1250,fromZoom:Math.max(zoomLevel,16),toZoom:mode==='black-hole'?8.9:mode==='exoplanets'?9.8:11.5};
+  modeTransition=initial?null:{started:performance.now(),duration:1250,fromZoom:Math.max(zoomLevel,16),toZoom:mode==='black-hole'?8.9:11.5};
   if(!initial)zoomLevel=Math.max(zoomLevel,16);
   addNasaInspiredCosmic(mode);
   setBackgroundSunVisible(mode!=='sun');
@@ -2287,8 +2153,8 @@ async function particles(){
    'earth':'Earth · blue oceans, continental regions, cloud bands, and atmospheric glow.',
    'andromeda':'Andromeda · broad twin spiral arms, stellar halo, and a bright galactic core.',
    'sombrero':'Sombrero Galaxy · edge-on disk, central bulge, and a dark dust lane.',
-   'nebula':'Orion Nebula · rounded turbulent gas cloud, dark dust pillars, blue-pink ionized filaments, and the Trapezium cluster.',
-   'exoplanets':'TRAPPIST-1 System · seven exoplanet worlds arranged in a compact 3D orbital view.'
+   'nebula':'Orion Nebula · layered star-forming gas clouds and a bright central star cluster.',
+   'exoplanets':'TRAPPIST-1 · seven catalogued rocky worlds in an artist-style system visualization.'
   };
   const description=$('#cosmicModeDescription');if(description)description.textContent=descriptions[mode]||descriptions['milky-way'];
   hero.dataset.cosmicMode=mode;
@@ -2304,7 +2170,7 @@ async function particles(){
   renderer.setSize(width,height,false);
   camera.aspect=width/height;camera.updateProjectionMatrix();
   const compact=width<560,medium=width<900;
-  subjectScale=currentMode==='black-hole'?(compact?.96:1):currentMode==='exoplanets'?(compact?.92:medium?.96:1):currentMode==='nebula'?(compact?.94:medium?1.0:1.04):(compact?.78:medium?.9:1);
+  subjectScale=currentMode==='black-hole'?(compact?.96:1):(compact?.78:medium?.9:1);
   // Keep the camera aimed at the center while the model itself sits in the
   // right-hand lane. Aiming at subjectX would cancel the offset and center it.
   subjectX=0;
@@ -2315,7 +2181,6 @@ async function particles(){
    object.position.set(pos.x+subjectX,pos.y+subjectY,pos.z);
    object.scale.set(scale.x*subjectScale,scale.y*subjectScale,scale.z*subjectScale);
   }
-  if(currentMode==='exoplanets')applySubjectRotation();
   camera.position.z=zoomLevel;
  }
  makeBackgroundStars();
@@ -2396,7 +2261,7 @@ async function particles(){
  },{passive:false});
  if(zoomControl){zoomControl.addEventListener('input',()=>applyZoom(zoomControl.value));applyZoom(zoomControl.value);}
  if(autoRotateButton){autoRotateButton.addEventListener('click',()=>{autoRotate=!autoRotate;autoRotateButton.setAttribute('aria-pressed',String(autoRotate));autoRotateButton.textContent='AUTO ROTATE · '+(autoRotate?'ON':'OFF');});}
- if(resetViewButton){resetViewButton.addEventListener('click',()=>{subjectRotationX=0;subjectRotationY=0;dragVelocityX=0;dragVelocityY=0;applySubjectRotation();pointerX=0;pointerY=0;applyZoom(currentMode==='black-hole'?8.9:currentMode==='exoplanets'?9.8:11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
+ if(resetViewButton){resetViewButton.addEventListener('click',()=>{subjectRotationX=0;subjectRotationY=0;dragVelocityX=0;dragVelocityY=0;applySubjectRotation();pointerX=0;pointerY=0;applyZoom(currentMode==='black-hole'?8.9:11.5);if(autoRotateButton){autoRotate=true;autoRotateButton.setAttribute('aria-pressed','true');autoRotateButton.textContent='AUTO ROTATE · ON';}});}
  function applyQualityPreset(value,rebuild=true){
   qualityPreset=['smooth','max','ultra'].includes(value)?value:'max';
   hero.dataset.cosmicQuality=qualityPreset;
@@ -2422,7 +2287,7 @@ async function particles(){
    renderer.setPixelRatio(1);renderer.setClearColor(0x030611,1);
    let blob=null,photoSize=[1080,1920];
    for(const size of [[1080,1920],[720,1280]]){
-    try{photoSize=size;renderer.setSize(size[0],size[1],false);camera.aspect=size[0]/size[1];camera.position.set(0,0,currentMode==='exoplanets'?10.8:Math.max(9.2,Math.min(zoomLevel,10.8)));camera.updateProjectionMatrix();camera.lookAt(0,0,0);renderer.render(scene,camera);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)break;}catch(exportError){console.warn('Wallpaper resolution fallback:',exportError);}
+    try{photoSize=size;renderer.setSize(size[0],size[1],false);camera.aspect=size[0]/size[1];camera.position.set(0,0,currentMode==='exoplanets'?14.1:Math.max(9.2,Math.min(zoomLevel,10.8)));camera.updateProjectionMatrix();camera.lookAt(0,0,0);renderer.render(scene,camera);blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob)break;}catch(exportError){console.warn('Wallpaper resolution fallback:',exportError);}
    }
    if(!blob)throw new Error('Browser gagal membuat PNG.');
    const url=URL.createObjectURL(blob),link=document.createElement('a');
