@@ -1,6 +1,5 @@
 
 name: CODEX ACADEMY APK Builder
-run-name: CODEX APK ${{ inputs.build_id }}
 
 on:
   workflow_dispatch:
