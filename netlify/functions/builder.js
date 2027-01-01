@@ -3,16 +3,6 @@ const REPO = "Codex-academy";
 const WORKFLOW = "build-apk.yml";
 const BRANCH = "main";
 const CLOUD_NAME = "dajyrymp3";
-const admin = require("firebase-admin");
-
-function getAdmin() {
-  if (!admin.apps.length) {
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT belum dikonfigurasi.");
-    admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-  }
-  return admin;
-}
 
 exports.handler = async (event) => {
   const allowedOrigin = process.env.ALLOWED_ORIGIN;
@@ -161,7 +151,6 @@ exports.handler = async (event) => {
       const appName = String(body.appName || "").trim();
       const appVersion = String(body.appVersion || "").trim();
       const buildId = String(body.buildId || "");
-      const publicId = String(body.publicId || "");
       const projectType = String(body.projectType || "android");
 
       if (!["android", "source"].includes(projectType)) {
@@ -174,9 +163,6 @@ exports.handler = async (event) => {
 
       if (!/^[a-zA-Z0-9_-]{16,64}$/.test(buildId)) {
         return response(400, { error: "ID build tidak valid." }, allowedOrigin);
-      }
-      if (!/^\d{15}$/.test(publicId)) {
-        return response(400, { error: "Public build ID harus 15 digit." }, allowedOrigin);
       }
 
       if (!appName || appName.length > 40 || /[\r\n<>]/.test(appName)) {
@@ -212,19 +198,6 @@ exports.handler = async (event) => {
         return response(400, { error: "URL logo Cloudinary tidak valid." }, allowedOrigin);
       }
 
-      const db = getAdmin().firestore();
-      const publicRef = db.collection("apkBuilds").doc(publicId);
-      const existing = await publicRef.get();
-      if (existing.exists) {
-        return response(409, { error: "ID build bentrok. Silakan ulangi build." }, allowedOrigin);
-      }
-      await publicRef.create({
-        publicId, buildId, appName, appVersion, projectType,
-        status: "queued", message: "Build masuk antrean GitHub Actions.",
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-
       const dispatch = await fetch(
         `${api}/actions/workflows/${WORKFLOW}/dispatches`,
         {
@@ -251,11 +224,6 @@ exports.handler = async (event) => {
       if (!dispatch.ok) {
         const result = await dispatch.json().catch(() => ({}));
 
-        await publicRef.set({
-          status: "failed",
-          message: result.message || "GitHub Actions gagal dijalankan.",
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true });
         return response(dispatch.status, {
           error: result.message || "GitHub Actions gagal dijalankan."
         }, allowedOrigin);
@@ -264,8 +232,6 @@ exports.handler = async (event) => {
       return response(200, {
         success: true,
         buildId,
-        publicId,
-        publicUrl: `https://codexacademy.my.id/build/${publicId}`,
         status: "queued",
         message: "Build berhasil dikirim ke GitHub Actions."
       }, allowedOrigin);
@@ -302,20 +268,6 @@ exports.handler = async (event) => {
           message: "Menunggu antrean build...",
           steps: []
         }, allowedOrigin);
-      }
-
-      const publicId = String(body.publicId || "");
-      if (/^\d{15}$/.test(publicId)) {
-        try {
-          await getAdmin().firestore().collection("apkBuilds").doc(publicId).set({
-            runId: run.id,
-            runUrl: run.html_url || "",
-            status: run.status === "completed" ? (run.conclusion === "success" ? "success" : "failed") : (run.status || "in_progress"),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        } catch (storeError) {
-          console.error("Could not persist APK run status:", storeError.message);
-        }
       }
 
       let steps = [];
